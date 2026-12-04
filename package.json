@@ -15,9 +15,9 @@
     "test": "node --test test/ruler-math.test.js",
     "check": "node scripts/check-syntax.js && npm test",
     "dist": "electron-builder --win --publish never",
-    "release:patch": "npm version patch && git push --follow-tags",
-    "release:minor": "npm version minor && git push --follow-tags",
-    "release:major": "npm version major && git push --follow-tags",
+    "release:patch": "node scripts/release.js patch",
+    "release:minor": "node scripts/release.js minor",
+    "release:major": "node scripts/release.js major",
     "predist": "node scripts/extract-release-notes.js"
   },
   "dependencies": {

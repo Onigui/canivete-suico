@@ -1,13 +1,20 @@
 name: Release (Windows)
 
-# Toda vez que uma tag vX.Y.Z é enviada (npm run release:patch / minor / major),
-# o GitHub compila o instalador para Windows e publica no Releases.
+# Toda vez que a versão no package.json muda na main (npm run release:patch / minor / major),
+# o GitHub compila o instalador para Windows e publica no Releases (cria a tag vX.Y.Z sozinho).
 # Os apps instalados detectam a nova versão e oferecem a atualização.
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
+    paths:
+      - 'package.json'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write

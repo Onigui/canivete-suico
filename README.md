@@ -42,9 +42,9 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
    npm run release:minor   # 0.1.0 → 0.2.0 (ferramenta nova)
    npm run release:major   # 0.1.0 → 1.0.0
    ```
-3. O GitHub Actions compila o instalador e publica no **Releases**. Todos os apps instalados recebem o aviso.
+3. O comando sobe a versão, faz o commit e envia para a `main`. O GitHub Actions percebe a versão nova, compila o instalador e publica no **Releases**. Todos os apps instalados recebem o aviso.
 
-> Dica: rode `npm version` só depois de ajustar o `CHANGELOG.md`, porque o texto da release vem de lá.
+> Dica: escreva o `CHANGELOG.md` antes de rodar o comando, porque o texto do aviso de atualização vem de lá.
 
 ## Adicionar uma ferramenta nova
 
