@@ -9,7 +9,6 @@ on:
       - main
     paths:
       - 'package.json'
-      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 concurrency:
@@ -43,3 +42,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win --publish always
+
+      - name: Texto da página da release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v$(node -p "require('./package.json').version")" --notes-file build/release-notes.md
