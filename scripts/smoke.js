@@ -38,9 +38,24 @@ const assert = (cond, msg) => {
 app.whenReady().then(async () => {
   await wait(2500);
   const [launcher] = BrowserWindow.getAllWindows();
+  const before = launcher.getBounds();
+  await shot(launcher, '0-icone');
   await invoke('launcher:set-expanded', true);
   await wait(700);
-  await shot(launcher, '1-sol');
+  const after = launcher.getBounds();
+  assert(JSON.stringify(before) === JSON.stringify(after), 'abrir o sol não muda tamanho nem posição da janela');
+  await shot(launcher, '1-sol-borda');
+  await invoke('launcher:set-expanded', false);
+  await wait(400);
+  // longe da borda: círculo completo
+  launcher.setBounds({ x: 800, y: 400, width: 300, height: 300 });
+  await invoke('launcher:set-expanded', true);
+  await wait(700);
+  await shot(launcher, '1b-sol-meio');
+  await invoke('launcher:set-expanded', false);
+  await wait(300);
+  await invoke('launcher:set-expanded', true);
+  await wait(500);
 
   // Post-it: clicar no raio cria a primeira nota
   await invoke('tools:open', 'postit');

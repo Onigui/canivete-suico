@@ -9,15 +9,19 @@ const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
 const updater = require('./updater');
 
-const COLLAPSED = 64; // tamanho do ícone (DIPs)
-const EXPANDED = 300; // diâmetro do "sol" aberto
+// A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
+// (redimensionar fazia o Windows mostrar por 1 quadro o desenho antigo fora do lugar).
+// Fechada, ela é invisível e "atravessável": só o círculo do ícone recebe o mouse.
+const SIZE = 300; // lado da janela = diâmetro do sol (DIPs)
+const HALF = SIZE / 2;
+const EDGE = 36; // distância mínima do centro do ícone até a borda da tela
 const PRELOAD = path.join(__dirname, 'preload.js');
 
 let launcher = null;
 let tray = null;
 let expanded = false;
-let collapsedPos = null; // posição do ícone antes de abrir o sol
 let drag = null;
+let hoverIcon = false;
 let updateAvailable = false;
 
 // Só uma cópia aberta por vez.
@@ -36,26 +40,50 @@ app.setAppUserModelId('com.onigui.canivetesuico');
 
 /* ---------------- Ícone flutuante ---------------- */
 
-function clampToWorkArea(b) {
-  const area = screen.getDisplayMatching(b).workArea;
+/** Mantém o centro do ícone dentro da área útil da tela (a janela invisível pode passar da borda). */
+function clampCenter(cx, cy) {
+  const a = screen.getDisplayNearestPoint({ x: Math.round(cx), y: Math.round(cy) }).workArea;
   return {
-    ...b,
-    x: Math.min(Math.max(b.x, area.x), area.x + area.width - b.width),
-    y: Math.min(Math.max(b.y, area.y), area.y + area.height - b.height)
+    cx: Math.round(Math.min(Math.max(cx, a.x + EDGE), a.x + a.width - EDGE)),
+    cy: Math.round(Math.min(Math.max(cy, a.y + EDGE), a.y + a.height - EDGE))
   };
 }
 
-function initialLauncherPos() {
-  const { x, y } = store.get().launcher;
-  if (x != null && y != null) return clampToWorkArea({ x, y, width: COLLAPSED, height: COLLAPSED });
+function defaultCenter() {
   const a = screen.getPrimaryDisplay().workArea;
-  return { x: a.x + a.width - COLLAPSED - 24, y: a.y + Math.round(a.height * 0.35), width: COLLAPSED, height: COLLAPSED };
+  return { cx: a.x + a.width - 56, cy: a.y + Math.round(a.height * 0.35) + 32 };
+}
+
+function savedCenter() {
+  const l = store.get().launcher;
+  if (l.cx != null && l.cy != null) return clampCenter(l.cx, l.cy);
+  if (l.x != null && l.y != null) return clampCenter(l.x + 32, l.y + 32); // posição salva pela v0.1/0.2
+  return defaultCenter();
+}
+
+function boundsForCenter({ cx, cy }) {
+  return { x: Math.round(cx - HALF), y: Math.round(cy - HALF), width: SIZE, height: SIZE };
+}
+
+function currentCenter() {
+  const b = launcher.getBounds();
+  return { cx: b.x + HALF, cy: b.y + HALF };
+}
+
+function moveTo(center) {
+  launcher.setBounds(boundsForCenter(center));
+}
+
+/** Liga/desliga o "atravessar cliques" conforme o estado. */
+function updateClickThrough() {
+  if (!launcher || launcher.isDestroyed()) return;
+  const interactive = expanded || hoverIcon || !!drag;
+  launcher.setIgnoreMouseEvents(!interactive, { forward: true });
 }
 
 function createLauncher() {
-  const b = initialLauncherPos();
   launcher = new BrowserWindow({
-    ...b,
+    ...boundsForCenter(savedCenter()),
     frame: false,
     transparent: true,
     resizable: false,
@@ -72,6 +100,7 @@ function createLauncher() {
   // nível mais alto possível: fica acima até de janelas "sempre no topo" comuns
   launcher.setAlwaysOnTop(true, 'screen-saver');
   launcher.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  updateClickThrough();
   launcher.loadFile(path.join(__dirname, '..', 'renderer', 'launcher', 'index.html'));
   launcher.once('ready-to-show', () => launcher.showInactive());
   launcher.on('blur', () => setExpanded(false));
@@ -87,28 +116,20 @@ function createLauncher() {
   }, 3000);
 }
 
+/** Espaço livre (DIPs) do centro do ícone até cada borda da tela: o sol abre os raios para o lado livre. */
+function freeSpace() {
+  const { cx, cy } = currentCenter();
+  const a = screen.getDisplayNearestPoint({ x: Math.round(cx), y: Math.round(cy) }).workArea;
+  return { left: cx - a.x, right: a.x + a.width - cx, up: cy - a.y, down: a.y + a.height - cy };
+}
+
 function setExpanded(value) {
   if (!launcher || launcher.isDestroyed() || value === expanded) return;
   expanded = value;
-  if (value) {
-    const b = launcher.getBounds();
-    collapsedPos = { x: b.x, y: b.y };
-    const cx = b.x + b.width / 2;
-    const cy = b.y + b.height / 2;
-    const target = clampToWorkArea({
-      x: Math.round(cx - EXPANDED / 2),
-      y: Math.round(cy - EXPANDED / 2),
-      width: EXPANDED,
-      height: EXPANDED
-    });
-    launcher.setBounds(target);
-    launcher.focus();
-    launcher.webContents.send('launcher:collapse', false);
-  } else {
-    launcher.webContents.send('launcher:collapse', true);
-    const pos = collapsedPos || launcher.getBounds();
-    launcher.setBounds({ x: pos.x, y: pos.y, width: COLLAPSED, height: COLLAPSED });
-  }
+  // nada de mudar tamanho/posição: só o desenho muda
+  launcher.webContents.send('launcher:collapse', !value, value ? freeSpace() : null);
+  updateClickThrough();
+  if (value) launcher.focus();
 }
 
 /* ---------------- Arrastar o ícone ---------------- */
@@ -118,6 +139,7 @@ function dragStart() {
   const [wx, wy] = launcher.getPosition();
   const c = screen.getCursorScreenPoint();
   drag = { wx, wy, cx: c.x, cy: c.y, moved: false };
+  updateClickThrough();
   // Acompanha o cursor pelo processo principal: funciona mesmo se o mouse sair da janela.
   drag.timer = setInterval(dragMove, 8);
 }
@@ -129,7 +151,7 @@ function dragMove() {
   const dy = c.y - drag.cy;
   if (!drag.moved && Math.hypot(dx, dy) < 4) return; // tolerância: ainda é um clique
   drag.moved = true;
-  launcher.setBounds({ x: drag.wx + dx, y: drag.wy + dy, width: COLLAPSED, height: COLLAPSED });
+  launcher.setBounds({ x: drag.wx + dx, y: drag.wy + dy, width: SIZE, height: SIZE });
 }
 
 function dragEnd() {
@@ -139,12 +161,19 @@ function dragEnd() {
   const moved = drag.moved;
   drag = null;
   if (moved && launcher) {
-    // se soltou meio para fora da tela, puxa de volta para dentro
-    const b = clampToWorkArea(launcher.getBounds());
-    launcher.setBounds(b);
-    store.update({ launcher: { x: b.x, y: b.y } });
+    // se soltou com o ícone fora da tela, puxa de volta para dentro
+    const { cx, cy } = currentCenter();
+    const c = clampCenter(cx, cy);
+    moveTo(c);
+    store.update({ launcher: { cx: c.cx, cy: c.cy } });
   }
+  updateClickThrough();
   return { moved };
+}
+
+function setHoverIcon(v) {
+  hoverIcon = !!v;
+  updateClickThrough();
 }
 
 /* ---------------- Menu (clique direito / bandeja) ---------------- */
@@ -173,11 +202,10 @@ function buildMenu() {
     {
       label: 'Recentralizar ícone',
       click: () => {
-        const a = screen.getPrimaryDisplay().workArea;
         setExpanded(false);
-        const pos = { x: a.x + a.width - COLLAPSED - 24, y: a.y + Math.round(a.height * 0.35) };
-        launcher.setBounds({ ...pos, width: COLLAPSED, height: COLLAPSED });
-        store.update({ launcher: pos });
+        const c = defaultCenter();
+        moveTo(c);
+        store.update({ launcher: c });
       }
     },
     { type: 'separator' },
@@ -228,6 +256,7 @@ function registerIpc() {
   ipcMain.handle('launcher:drag-start', () => dragStart());
   ipcMain.handle('launcher:drag-move', () => dragMove());
   ipcMain.handle('launcher:drag-end', () => dragEnd());
+  ipcMain.handle('launcher:hover-icon', (_e, v) => setHoverIcon(v));
   ipcMain.handle('launcher:context-menu', () => {
     setExpanded(false);
     buildMenu().popup({ window: launcher });
@@ -296,6 +325,11 @@ app.whenReady().then(async () => {
     displayTimer = setTimeout(async () => {
       await dm.refreshMonitors();
       if (ruler.isOpen()) ruler.applyLayout();
+      // monitor desligado/resolução mudou: garante que o ícone continua visível
+      if (launcher && !launcher.isDestroyed()) {
+        const { cx, cy } = currentCenter();
+        moveTo(clampCenter(cx, cy));
+      }
     }, 800);
   };
   screen.on('display-added', onDisplaysChanged);

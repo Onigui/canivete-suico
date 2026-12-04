@@ -2,6 +2,11 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.2.1] - 2026-12-04
+
+- Corrigido: o ícone piscava rapidamente fora do lugar (à esquerda e acima) ao abrir o sol.
+- Perto da borda da tela, o sol agora abre as ferramentas em leque para o lado livre, sem mover o ícone.
+
 ## [0.2.0] - 2026-12-04
 
 - Nova ferramenta: **Post-it** 📝 (é só clicar no raio novo do sol).

@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 // Só esses canais podem ser usados pelas telas.
 const INVOKE = new Set([
   'tools:list', 'tools:open',
-  'launcher:set-expanded', 'launcher:drag-start', 'launcher:drag-move', 'launcher:drag-end', 'launcher:context-menu',
+  'launcher:set-expanded', 'launcher:drag-start', 'launcher:drag-move', 'launcher:drag-end', 'launcher:context-menu', 'launcher:hover-icon',
   'ruler:get-state', 'ruler:close', 'ruler:open-settings', 'ruler:nudge',
   'settings:get', 'settings:update-ruler', 'settings:nudge-calibration',
   'settings:calibrate-from-measure', 'settings:reset-calibration', 'settings:close',
