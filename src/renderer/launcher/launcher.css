@@ -1,0 +1,114 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+#sun {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+#core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border: none;
+  background: transparent;
+  cursor: grab;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  transition: transform 0.18s ease;
+  z-index: 3;
+}
+#core:active { cursor: grabbing; }
+#core svg { width: 100%; height: 100%; display: block; }
+body.collapsed #core:hover { transform: translate(-50%, -50%) scale(1.06); }
+body.expanded #core { transform: translate(-50%, -50%) rotate(45deg); }
+
+#badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2ecc71;
+  border: 2px solid #fff;
+}
+
+/* raios decorativos */
+#rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: scale(0.3) rotate(-30deg);
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(.2,1.4,.4,1);
+  pointer-events: none;
+}
+#rays line { stroke: #f7c948; stroke-width: 3; stroke-linecap: round; }
+#rays circle { fill: rgba(247, 201, 72, 0.16); stroke: rgba(247, 201, 72, 0.5); stroke-width: 1.5; }
+body.expanded #rays { opacity: 1; transform: scale(1) rotate(0); }
+
+/* ferramentas = raios clicáveis */
+#tools { position: absolute; inset: 0; pointer-events: none; }
+.tool {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  border: 2px solid #f7c948;
+  background: #23252b;
+  color: #f7c948;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transform: translate(0, 0) scale(0.2);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(.2,1.4,.4,1), opacity 0.18s ease, background 0.15s;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.tool svg { width: 28px; height: 28px; }
+.tool:hover { background: #f7c948; color: #23252b; }
+.tool.open::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2ecc71;
+  border: 1.5px solid #23252b;
+}
+.tool .label {
+  position: absolute;
+  top: 100%;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(20, 20, 24, 0.85);
+  padding: 2px 7px;
+  border-radius: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.tool:hover .label { opacity: 1; }
+body.expanded .tool { opacity: 1; pointer-events: auto; }
+body.collapsed .tool { pointer-events: none; }

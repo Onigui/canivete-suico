@@ -1,0 +1,26 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Só esses canais podem ser usados pelas telas.
+const INVOKE = new Set([
+  'tools:list', 'tools:open',
+  'launcher:set-expanded', 'launcher:drag-start', 'launcher:drag-move', 'launcher:drag-end', 'launcher:context-menu',
+  'ruler:get-state', 'ruler:close', 'ruler:open-settings', 'ruler:nudge',
+  'settings:get', 'settings:update-ruler', 'settings:nudge-calibration',
+  'settings:calibrate-from-measure', 'settings:reset-calibration', 'settings:close',
+  'app:version'
+]);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge']);
+
+contextBridge.exposeInMainWorld('canivete', {
+  invoke(channel, ...args) {
+    if (!INVOKE.has(channel)) throw new Error(`Canal não permitido: ${channel}`);
+    return ipcRenderer.invoke(channel, ...args);
+  },
+  on(channel, cb) {
+    if (!EVENTS.has(channel)) throw new Error(`Evento não permitido: ${channel}`);
+    const fn = (_e, ...args) => cb(...args);
+    ipcRenderer.on(channel, fn);
+    return () => ipcRenderer.removeListener(channel, fn);
+  }
+});

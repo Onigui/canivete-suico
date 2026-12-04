@@ -1,0 +1,38 @@
+name: Release (Windows)
+
+# Toda vez que uma tag vX.Y.Z é enviada (npm run release:patch / minor / major),
+# o GitHub compila o instalador para Windows e publica no Releases.
+# Os apps instalados detectam a nova versão e oferecem a atualização.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm run check
+
+      - name: Notas da versão (do CHANGELOG.md)
+        run: node scripts/extract-release-notes.js
+
+      - name: Compilar e publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --publish always

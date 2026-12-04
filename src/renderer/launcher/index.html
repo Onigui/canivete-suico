@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>Canivete Suíço</title>
+  <link rel="stylesheet" href="launcher.css" />
+</head>
+<body class="collapsed">
+  <div id="sun">
+    <svg id="rays" viewBox="0 0 300 300" aria-hidden="true"></svg>
+    <div id="tools"></div>
+    <button id="core" title="Canivete Suíço (clique para abrir, segure para arrastar, botão direito para o menu)">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <radialGradient id="g" cx="40%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#ff6b5e" />
+            <stop offset="100%" stop-color="#c8231a" />
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="27" fill="url(#g)" stroke="#fff" stroke-width="2.5" />
+        <path d="M27 18h10v9h9v10h-9v9H27v-9h-9V27h9z" fill="#fff" />
+      </svg>
+      <span id="badge" hidden></span>
+    </button>
+  </div>
+  <script src="launcher.js"></script>
+</body>
+</html>

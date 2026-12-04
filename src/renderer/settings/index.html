@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Régua — Configurações</title>
+  <link rel="stylesheet" href="settings.css" />
+</head>
+<body>
+  <main>
+    <section>
+      <h2>Tamanho</h2>
+      <div class="row">
+        <label for="length">Comprimento</label>
+        <div class="inline">
+          <input id="length" type="number" step="1" />
+          <span id="lengthUnit">cm</span>
+        </div>
+      </div>
+      <div class="presets" id="presets"></div>
+      <p class="hint" id="maxHint"></p>
+      <div class="row">
+        <label>Unidade</label>
+        <div class="seg" id="unit">
+          <button data-v="cm">cm</button><button data-v="mm">mm</button><button data-v="in">polegadas</button>
+        </div>
+      </div>
+      <div class="row">
+        <label>Posição</label>
+        <div class="seg" id="orientation">
+          <button data-v="horizontal">Horizontal</button><button data-v="vertical">Vertical</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Aparência</h2>
+      <div class="row">
+        <label>Cor</label>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="row">
+        <label for="opacity">Transparência</label>
+        <input id="opacity" type="range" min="0.3" max="1" step="0.02" />
+      </div>
+    </section>
+
+    <section>
+      <h2>Calibração (tamanho real)</h2>
+      <p class="status" id="calStatus"></p>
+
+      <h3>Opção 1 — com um cartão</h3>
+      <p class="hint">Encoste um cartão de banco/crédito (85,60 mm) na tela sobre o retângulo e ajuste até ficarem do mesmo tamanho.</p>
+      <div id="cardWrap"><div id="card"><span>85,60 mm</span></div></div>
+      <div class="adjust">
+        <button data-step="-0.01">−−</button>
+        <button data-step="-0.002">−</button>
+        <button data-step="0.002">+</button>
+        <button data-step="0.01">++</button>
+      </div>
+      <p class="hint warn" id="otherDisplay" hidden>Esta janela está em outro monitor. Arraste-a para o mesmo monitor da régua antes de calibrar.</p>
+
+      <h3>Opção 2 — com uma régua de verdade</h3>
+      <div class="measure">
+        <span>A marca de</span>
+        <input id="expected" type="number" step="1" value="10" />
+        <span id="expUnit">cm</span>
+        <span>da régua na tela mediu</span>
+        <input id="measured" type="number" step="0.05" placeholder="ex.: 9,8" />
+        <span id="measUnit">cm</span>
+        <button id="applyMeasure" class="primary">Aplicar</button>
+      </div>
+      <button id="resetCal" class="link">Voltar para a detecção automática</button>
+    </section>
+  </main>
+  <footer>
+    <span id="version"></span>
+    <button id="done" class="primary">Concluir</button>
+  </footer>
+  <script src="settings.js"></script>
+</body>
+</html>

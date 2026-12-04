@@ -1,0 +1,80 @@
+{
+  "name": "canivete-suico",
+  "productName": "Canivete Suíço",
+  "version": "0.1.0",
+  "description": "Ícone flutuante sempre visível no Windows com ferramentas rápidas (régua em tamanho real e mais).",
+  "main": "src/main/main.js",
+  "author": "Guilherme",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Onigui/canivete-suico.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/ruler-math.test.js",
+    "check": "node scripts/check-syntax.js && npm test",
+    "dist": "electron-builder --win --publish never",
+    "release:patch": "npm version patch && git push --follow-tags",
+    "release:minor": "npm version minor && git push --follow-tags",
+    "release:major": "npm version major && git push --follow-tags",
+    "predist": "node scripts/extract-release-notes.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.onigui.canivetesuico",
+    "productName": "Canivete Suíço",
+    "artifactName": "Canivete-Suico-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "CHANGELOG.md",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/tray.png",
+        "to": "tray.png"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Canivete Suíço",
+      "runAfterFinish": true
+    },
+    "releaseInfo": {
+      "releaseNotesFile": "build/release-notes.md"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Onigui",
+        "repo": "canivete-suico",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
