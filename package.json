@@ -1,7 +1,7 @@
 {
   "name": "canivete-suico",
   "productName": "Canivete Suíço",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Ícone flutuante sempre visível no Windows com ferramentas rápidas (régua em tamanho real e mais).",
   "main": "src/main/main.js",
   "author": "Guilherme",

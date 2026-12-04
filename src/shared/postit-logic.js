@@ -81,6 +81,27 @@ function matchesPin(pin, fg) {
   return true;
 }
 
+/**
+ * Entre as janelas abertas, qual a nota fixada deve acompanhar?
+ * Some só se nenhuma janela compatível estiver aberta e não minimizada.
+ * Com várias compatíveis (ex.: duas janelas do Chrome): a que está em uso; senão a que ela já
+ * estava acompanhando; senão a mais à frente (a lista vem em ordem de empilhamento).
+ */
+function chooseTarget(pin, windows, foreground, lastHwnd) {
+  if (!pin || !Array.isArray(windows)) return null;
+  const candidates = windows.filter((w) => matchesPin(pin, w));
+  if (!candidates.length) return null;
+  if (foreground) {
+    const fg = candidates.find((w) => w.hwnd === foreground.hwnd);
+    if (fg) return fg;
+  }
+  if (lastHwnd) {
+    const last = candidates.find((w) => w.hwnd === lastHwnd);
+    if (last) return last;
+  }
+  return candidates[0];
+}
+
 /* ---------------- Lembrete por horário ---------------- */
 
 function parseTime(hhmm) {
@@ -138,4 +159,4 @@ function isDue(schedule, now = new Date()) {
   return !fired || fired < occ;
 }
 
-module.exports = { friendlyProcess, suggestTitleMatch, isPickable, matchesPin, lastOccurrence, nextOccurrence, isDue, parseTime };
+module.exports = { friendlyProcess, suggestTitleMatch, isPickable, matchesPin, chooseTarget, lastOccurrence, nextOccurrence, isDue, parseTime };

@@ -63,3 +63,27 @@ test('horário inválido não dispara', () => {
   assert.ok(!P.isDue({ time: '25:00', repeat: 'daily' }, new Date()));
   assert.strictEqual(P.parseTime('7:05').h, 7);
 });
+
+test('várias notas fixadas aparecem juntas: cada uma acompanha sua janela', () => {
+  const chrome = { hwnd: '1', process: 'chrome', title: 'WhatsApp - Google Chrome', minimized: false };
+  const pasta = { hwnd: '2', process: 'explorer', title: 'Projetos', minimized: false };
+  const wins = [pasta, chrome];
+  const fg = pasta; // a pasta está em uso, mas a nota do Chrome continua aparecendo
+  assert.strictEqual(P.chooseTarget({ process: 'chrome', mode: 'program' }, wins, fg, null), chrome);
+  assert.strictEqual(P.chooseTarget({ process: 'explorer', mode: 'title', match: 'Projetos' }, wins, fg, null), pasta);
+});
+
+test('janela minimizada ou fechada: a nota some', () => {
+  const chrome = { hwnd: '1', process: 'chrome', title: 'Gmail', minimized: true };
+  assert.strictEqual(P.chooseTarget({ process: 'chrome', mode: 'program' }, [chrome], null, null), null);
+  assert.strictEqual(P.chooseTarget({ process: 'chrome', mode: 'program' }, [], null, null), null);
+});
+
+test('duas janelas do mesmo programa: prefere a em uso, depois a que já acompanhava', () => {
+  const a = { hwnd: 'a', process: 'chrome', title: 'A', minimized: false };
+  const b = { hwnd: 'b', process: 'chrome', title: 'B', minimized: false };
+  const pin = { process: 'chrome', mode: 'program' };
+  assert.strictEqual(P.chooseTarget(pin, [a, b], b, 'a'), b);
+  assert.strictEqual(P.chooseTarget(pin, [a, b], { hwnd: 'x' }, 'b'), b);
+  assert.strictEqual(P.chooseTarget(pin, [a, b], null, null), a);
+});

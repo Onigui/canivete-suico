@@ -26,8 +26,16 @@ async function shot(win, name) {
   fs.writeFileSync(path.join(out, name + '.png'), img.toPNG());
   console.log('shot', name, JSON.stringify(win.getBounds()));
 }
-const fg = (process, title, x = 100, y = 100) =>
-  watcher.emit('foreground', { pid: 4242, process, className: 'X', minimized: false, title, bounds: { x, y, width: 1200, height: 800 } });
+// Simula o Windows: lista de janelas abertas + a que está em uso
+const win = (hwnd, process, title, x = 100, y = 100, minimized = false) =>
+  ({ hwnd, pid: 4242, process, className: 'X', minimized, title, bounds: { x, y, width: 900, height: 700 } });
+let openWins = [];
+const snap = (fgWin) => watcher._apply({ foreground: fgWin, windows: openWins });
+const fg = (process, title, x = 100, y = 100) => {
+  const w = win('h-' + process + '-' + title, process, title, x, y);
+  openWins = [w, ...openWins.filter((o) => o.hwnd !== w.hwnd)];
+  snap(w);
+};
 const visibleNotes = () =>
   BrowserWindow.getAllWindows().filter((w) => w.webContents.getURL().includes('/postit/index.html') && w.isVisible());
 const assert = (cond, msg) => {
@@ -104,18 +112,49 @@ app.whenReady().then(async () => {
   assert(b2.x - b1.x === 200 && b2.y - b1.y === 100, 'nota acompanha a janela movida');
   fg('excel', 'orcamento.xlsx - Excel');
   await wait(300);
-  assert(!noteWin.isVisible(), 'some ao trocar para o Excel');
+  assert(noteWin.isVisible(), 'continua aparecendo ao usar o Excel (o Chrome segue aberto)');
+  openWins = openWins.filter((w) => w.process !== 'chrome'); // fechou o Chrome
+  snap(openWins[0]);
+  await wait(300);
+  assert(!noteWin.isVisible(), 'some quando o Chrome é fechado');
+  openWins = [];
   fg('chrome', 'Gmail - Google Chrome');
   await wait(300);
   assert(noteWin.isVisible(), 'modo programa: aparece em qualquer janela do Chrome');
   invoke('postit:update', id, { pinMode: 'title', pinMatch: 'whatsapp' });
   await wait(300);
-  assert(!noteWin.isVisible(), 'modo título: some no Gmail');
+  assert(!noteWin.isVisible(), 'modo título: não aparece só com o Gmail aberto');
   fg('chrome', '(2) WhatsApp - Google Chrome');
   await wait(300);
-  assert(noteWin.isVisible(), 'modo título: volta no WhatsApp');
+  assert(noteWin.isVisible(), 'modo título: aparece quando o WhatsApp abre');
   await wait(300);
   await shot(settings, '6-config-fixada');
+
+  // Duas notas fixadas em janelas diferentes (ex.: Chrome numa tela, pasta na outra) aparecem juntas
+  const chromeW = win('c1', 'chrome', 'WhatsApp - Google Chrome', 100, 100);
+  const pastaW = win('p1', 'explorer', 'Projetos', 2000, 150);
+  openWins = [chromeW, pastaW];
+  snap(chromeW);
+  await invoke('postit:start-pick', id2);
+  invoke('postit:update', id2, {});
+  snap(pastaW); // usuário clica na pasta para fixar a segunda nota
+  await wait(800);
+  const n2 = () => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(id2));
+  assert(store.get().postits[1].pin && store.get().postits[1].pin.process === 'explorer', 'segunda nota fixada na pasta');
+  assert(noteWin.isVisible() && n2().isVisible(), 'as duas notas aparecem ao mesmo tempo (pasta em uso)');
+  snap(win('x1', 'excel', 'orcamento.xlsx - Excel')); // trocou para outro programa: as duas continuam
+  await wait(300);
+  assert(noteWin.isVisible() && n2().isVisible(), 'trocar de programa não esconde as notas das janelas abertas');
+  openWins = [{ ...chromeW, minimized: true }, pastaW];
+  snap(pastaW);
+  await wait(300);
+  assert(!noteWin.isVisible() && n2().isVisible(), 'minimizar o Chrome esconde só a nota dele');
+  openWins = [chromeW];
+  snap(chromeW);
+  await wait(300);
+  assert(noteWin.isVisible() && !n2().isVisible(), 'restaurar o Chrome traz a nota; fechar a pasta esconde a outra');
+  invoke('postit:unpin', id2);
+  await wait(300);
 
   // Lembrete
   invoke('postit:update', id2, { schedule: { time: '23:59', repeat: 'daily' } });

@@ -24,7 +24,7 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - Clique no **Post-it** do sol: mostra as notas guardadas (ou cria a primeira).
 - **+** cria outra nota com o mesmo visual. **✕** guarda a nota, sem apagar.
 - Arraste pelo topo para mover; o canto inferior direito muda o tamanho.
-- **📌 Fixar:** clique no alfinete e depois na janela desejada. A nota passa a aparecer só quando aquele programa está em uso e acompanha a janela. Nas configurações dá para restringir a um **site**, **arquivo** ou **conversa** pelo título da janela.
+- **📌 Fixar:** clique no alfinete e depois na janela desejada. A nota aparece enquanto aquela janela estiver aberta (em qualquer monitor), acompanha a janela quando ela se move e some só quando ela é minimizada ou fechada. Nas configurações dá para restringir a um **site**, **arquivo** ou **conversa** pelo título da janela.
 - **⏰ Lembrete:** nas configurações, escolha o horário (uma vez, todo dia ou dias úteis). A nota fica guardada e pula na tela na hora marcada.
 - ⚙️ **Configurações:** cor, tipo e tamanho da letra, transparência, tamanho, "usar como padrão" e excluir.
 

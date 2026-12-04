@@ -22,6 +22,9 @@ const windows = new Map(); // id → BrowserWindow
 let settingsWin = null;
 let settingsNoteId = null;
 let lastExternal = null; // última janela em primeiro plano que não é do canivete
+let openWindows = []; // todas as janelas abertas (de outros programas)
+const targets = new Map(); // id da nota → janela que ela está acompanhando agora
+const lastHwnd = new Map(); // id da nota → última janela acompanhada (estabilidade)
 let resize = null;
 const picking = new Map(); // id → timeout
 
@@ -43,7 +46,17 @@ function isOpen() {
 /* ---------------- visibilidade ---------------- */
 
 function pinActive(note) {
-  return P.matchesPin(note.pin, lastExternal);
+  return !!targets.get(note.id);
+}
+
+/** Recalcula qual janela cada nota fixada acompanha. */
+function updateTarget(note) {
+  const t = note.pin ? P.chooseTarget(note.pin, openWindows, lastExternal, lastHwnd.get(note.id)) : null;
+  if (t) {
+    targets.set(note.id, t);
+    lastHwnd.set(note.id, t.hwnd);
+  } else targets.delete(note.id);
+  return t;
 }
 
 function shouldShow(note) {
@@ -54,8 +67,9 @@ function shouldShow(note) {
 }
 
 function targetPosition(note) {
-  if (!note.pin || !lastExternal) return { x: note.x, y: note.y };
-  const b = lastExternal.bounds;
+  const t = targets.get(note.id);
+  if (!note.pin || !t) return { x: note.x, y: note.y };
+  const b = t.bounds;
   return { x: Math.round(b.x + note.pin.offsetX), y: Math.round(b.y + note.pin.offsetY) };
 }
 
@@ -155,15 +169,22 @@ function noteView(note) {
 
 watcher.on('foreground', (fg) => {
   if (fg.pid === process.pid) return; // clicou numa nota/janela do próprio canivete: não muda nada
-
+  lastExternal = fg;
   // escolhendo janela para fixar?
   for (const [id] of picking) {
-    if (!P.isPickable(fg, process.pid)) continue;
-    finishPick(id, fg);
+    if (P.isPickable(fg, process.pid)) finishPick(id, fg);
   }
+});
 
-  lastExternal = fg;
-  for (const n of notes()) if (n.pin) sync(n);
+// Foto de todas as janelas abertas: cada nota fixada aparece se a janela dela estiver aberta
+// (em qualquer monitor) e some só quando ela é minimizada ou fechada.
+watcher.on('snapshot', ({ windows }) => {
+  openWindows = windows.filter((w) => w.pid !== process.pid);
+  for (const n of notes()) {
+    if (!n.pin) continue;
+    updateTarget(n);
+    sync(n);
+  }
 });
 
 /* ---------------- ações ---------------- */
@@ -241,6 +262,8 @@ function remove(id) {
   if (i < 0) return;
   cancelPick(id);
   watcher.release('pin:' + id);
+  targets.delete(id);
+  lastHwnd.delete(id);
   const win = windows.get(id);
   if (win && !win.isDestroyed()) win.destroy();
   list.splice(i, 1);
@@ -268,6 +291,7 @@ function update(id, patch) {
     if (n.pin) n.pin.mode = patch.pinMode;
   }
   if (typeof patch.pinMatch === 'string' && n.pin) n.pin.match = patch.pinMatch.slice(0, 200);
+  if (n.pin && ('pinMode' in patch || 'pinMatch' in patch)) updateTarget(n);
   if ('schedule' in patch) {
     const s = patch.schedule;
     if (!s) {
@@ -295,9 +319,10 @@ function onMoved(id) {
   const win = windows.get(id);
   if (!n || !win || win.isDestroyed()) return;
   const b = win.getBounds();
-  if (n.pin && lastExternal && P.matchesPin(n.pin, lastExternal)) {
-    n.pin.offsetX = b.x - lastExternal.bounds.x;
-    n.pin.offsetY = b.y - lastExternal.bounds.y;
+  const t = targets.get(id);
+  if (n.pin && t) {
+    n.pin.offsetX = b.x - t.bounds.x;
+    n.pin.offsetY = b.y - t.bounds.y;
   } else {
     n.x = b.x;
     n.y = b.y;
@@ -377,6 +402,8 @@ function finishPick(id, fg) {
   n.hidden = false;
   save();
   lastExternal = fg;
+  targets.set(id, fg);
+  lastHwnd.set(id, fg.hwnd);
   updateWatcher();
   sync(n);
   sendState(n);
@@ -392,6 +419,8 @@ function unpin(id) {
     n.y = b.y;
   }
   n.pin = null;
+  targets.delete(id);
+  lastHwnd.delete(id);
   save();
   updateWatcher();
   sync(n);

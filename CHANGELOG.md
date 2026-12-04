@@ -2,6 +2,12 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.2.2] - 2026-12-04
+
+- Post-it: notas fixadas agora aparecem **todas ao mesmo tempo**, cada uma na sua janela, em qualquer monitor.
+- A nota só some quando a janela dela é **minimizada ou fechada**, e volta quando a janela é restaurada.
+- Com duas janelas do mesmo programa abertas, a nota acompanha a que está em uso.
+
 ## [0.2.1] - 2026-12-04
 
 - Corrigido: o ícone piscava rapidamente fora do lugar (à esquerda e acima) ao abrir o sol.

@@ -1,53 +1,93 @@
 'use strict';
 /**
- * Vigia de janelas: informa qual janela está em primeiro plano (programa, título e posição).
- * Usa um único processo PowerShell que fica rodando e chama a API do Windows (user32/dwmapi),
+ * Vigia de janelas: lista TODAS as janelas abertas e visíveis (programa, título, posição,
+ * se está minimizada) e qual está em primeiro plano. Assim cada nota fixada aparece enquanto
+ * a janela dela estiver aberta, em qualquer monitor, e some só quando ela é minimizada/fechada.
+ *
+ * Um único processo PowerShell fica rodando e chama a API do Windows (user32/dwmapi) via C#,
  * sem módulos nativos para compilar. Só roda enquanto alguém precisa (nota fixada ou escolhendo janela).
  */
 const { spawn } = require('child_process');
 const { EventEmitter } = require('events');
 const { screen } = require('electron');
 
+// Atenção: sem crases (`) dentro deste script, porque ele está numa template string do JS.
 const PS_SCRIPT = `
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -TypeDefinition @"
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 public static class CvW {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
-  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
-  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
-  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
+  [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] static extern int DwmGetInt(IntPtr h, int a, out int v, int size);
+
+  static Dictionary<uint, string> names = new Dictionary<uint, string>();
+
+  static string Name(uint pid) {
+    string n;
+    if (!names.TryGetValue(pid, out n)) {
+      try { n = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { n = ""; }
+      names[pid] = n;
+    }
+    return n;
+  }
+
+  static string Line(IntPtr h) {
+    uint pid;
+    GetWindowThreadProcessId(h, out pid);
+    StringBuilder t = new StringBuilder(512);
+    GetWindowText(h, t, 512);
+    StringBuilder c = new StringBuilder(128);
+    GetClassName(h, c, 128);
+    RECT r;
+    if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
+    string title = t.ToString().Replace("\\r", " ").Replace("\\n", " ");
+    return h.ToInt64() + "|" + pid + "|" + Name(pid) + "|" + c + "|" + (IsIconic(h) ? 1 : 0) + "|" +
+      r.L + "|" + r.T + "|" + r.R + "|" + r.B + "|" + title;
+  }
+
+  public static string Snapshot() {
+    StringBuilder sb = new StringBuilder();
+    sb.Append("F|").Append(Line(GetForegroundWindow())).Append('\\n');
+    EnumWindows(delegate (IntPtr h, IntPtr l) {
+      if (!IsWindowVisible(h) || GetWindowTextLength(h) == 0) return true;
+      if ((GetWindowLong(h, -20) & 0x80) != 0) return true; // janela de ferramenta
+      int cloaked;
+      if (DwmGetInt(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true; // oculta (outra área de trabalho, app suspenso)
+      sb.Append("W|").Append(Line(h)).Append('\\n');
+      return true;
+    }, IntPtr.Zero);
+    return sb.ToString();
+  }
 }
 "@
 [void][CvW]::SetProcessDpiAwarenessContext([IntPtr](-4))
-$names = @{}
+$nl = [string][char]10
 $last = ''
 while ($true) {
-  $h = [CvW]::GetForegroundWindow()
-  $procId = [uint32]0
-  [void][CvW]::GetWindowThreadProcessId($h, [ref]$procId)
-  if (-not $names.ContainsKey($procId)) {
-    $p = Get-Process -Id $procId
-    $names[$procId] = if ($p) { $p.ProcessName } else { '' }
+  $s = [CvW]::Snapshot()
+  if ($s -ne $last) {
+    [Console]::Out.Write('BEGIN' + $nl + $s + 'END' + $nl)
+    [Console]::Out.Flush()
+    $last = $s
   }
-  $sb = New-Object System.Text.StringBuilder 512
-  [void][CvW]::GetWindowText($h, $sb, 512)
-  $cb = New-Object System.Text.StringBuilder 128
-  [void][CvW]::GetClassName($h, $cb, 128)
-  $r = New-Object CvW+RECT
-  if ([CvW]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [void][CvW]::GetWindowRect($h, [ref]$r) }
-  $min = [int][CvW]::IsIconic($h)
-  $line = "$h|$procId|$($names[$procId])|$($cb.ToString())|$min|$($r.L)|$($r.T)|$($r.R)|$($r.B)|$($sb.ToString())"
-  if ($line -ne $last) { [Console]::Out.WriteLine($line); [Console]::Out.Flush(); $last = $line }
-  Start-Sleep -Milliseconds 120
+  Start-Sleep -Milliseconds 150
 }
 `;
 
@@ -56,8 +96,10 @@ class WindowWatcher extends EventEmitter {
     super();
     this.proc = null;
     this.users = new Set();
-    this.current = null;
+    this.foreground = null;
+    this.windows = [];
     this.buffer = '';
+    this.block = null;
     this.restarts = 0;
   }
 
@@ -97,7 +139,8 @@ class WindowWatcher extends EventEmitter {
       this.proc.kill();
       this.proc = null;
     }
-    this.current = null;
+    this.foreground = null;
+    this.windows = [];
   }
 
   _onData(chunk) {
@@ -106,12 +149,28 @@ class WindowWatcher extends EventEmitter {
     while ((i = this.buffer.indexOf('\n')) >= 0) {
       const line = this.buffer.slice(0, i).replace(/\r$/, '');
       this.buffer = this.buffer.slice(i + 1);
-      const info = WindowWatcher.parseLine(line);
-      if (info) {
-        this.current = info;
-        this.emit('foreground', info);
+      if (line === 'BEGIN') this.block = { foreground: null, windows: [] };
+      else if (line === 'END' && this.block) {
+        this._apply(this.block);
+        this.block = null;
+      } else if (this.block) {
+        const info = WindowWatcher.parseLine(line.slice(2));
+        if (!info) continue;
+        if (line.startsWith('F|')) this.block.foreground = info;
+        else if (line.startsWith('W|')) this.block.windows.push(info);
       }
     }
+  }
+
+  /** Recebe uma "foto" das janelas (também usada nos testes, que simulam o Windows). */
+  _apply({ foreground, windows }) {
+    const prev = this.foreground;
+    this.foreground = foreground;
+    this.windows = windows;
+    if (foreground && (!prev || prev.hwnd !== foreground.hwnd || prev.title !== foreground.title)) {
+      this.emit('foreground', foreground);
+    }
+    this.emit('snapshot', { foreground, windows });
   }
 
   /** Converte a linha do PowerShell; posição física → DIPs do Electron. */
