@@ -6,6 +6,7 @@ const store = require('./store');
 const dm = require('./display-metrics');
 const tools = require('./tools');
 const ruler = require('./tools/ruler');
+const postit = require('./tools/postit');
 const updater = require('./updater');
 
 const COLLAPSED = 64; // tamanho do ícone (DIPs)
@@ -82,6 +83,7 @@ function createLauncher() {
   setInterval(() => {
     if (launcher && !launcher.isDestroyed()) launcher.setAlwaysOnTop(true, 'screen-saver');
     ruler.reassertTop();
+    postit.reassertTop();
   }, 3000);
 }
 
@@ -244,6 +246,34 @@ function registerIpc() {
   );
   ipcMain.handle('settings:reset-calibration', (_e, target) => ruler.resetCalibration(target));
   ipcMain.handle('settings:close', () => ruler.closeSettings());
+
+  // dicas de primeiro uso
+  // cada dica aparece numa janela só por vez (ex.: com várias notas abertas, só na primeira)
+  const tipsShownNow = new Set();
+  ipcMain.handle('tips:should-show', (_e, key) => {
+    const k = String(key);
+    if (store.get().tipsSeen[k] || tipsShownNow.has(k)) return false;
+    tipsShownNow.add(k);
+    return true;
+  });
+  ipcMain.handle('tips:dismiss', (_e, key) => store.update({ tipsSeen: { [String(key)]: true } }));
+
+  // Post-it
+  ipcMain.handle('postit:get', (_e, id) => postit.get(id));
+  ipcMain.handle('postit:set-text', (_e, id, text) => postit.setText(id, text));
+  ipcMain.handle('postit:update', (_e, id, patch) => postit.update(id, patch || {}));
+  ipcMain.handle('postit:new', (_e, fromId) => {
+    postit.create(fromId);
+  });
+  ipcMain.handle('postit:hide', (_e, id) => postit.hide(id));
+  ipcMain.handle('postit:delete', (_e, id) => postit.remove(id));
+  ipcMain.handle('postit:resize-start', (_e, id) => postit.resizeStart(id));
+  ipcMain.handle('postit:resize-end', () => postit.resizeEnd());
+  ipcMain.handle('postit:start-pick', (_e, id) => postit.startPick(id));
+  ipcMain.handle('postit:cancel-pick', (_e, id) => postit.cancelPick(id));
+  ipcMain.handle('postit:unpin', (_e, id) => postit.unpin(id));
+  ipcMain.handle('postit:open-settings', (_e, id) => postit.openSettings(id));
+  ipcMain.handle('postit:close-settings', () => postit.closeSettings());
 }
 
 /* ---------------- Ciclo de vida ---------------- */
@@ -255,6 +285,7 @@ app.whenReady().then(async () => {
   createLauncher();
   createTray();
   applyAutoStart();
+  postit.init();
   updater.init({ setBadge });
   updater.showWhatsNewIfUpdated();
 
@@ -276,4 +307,7 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   /* continua rodando na bandeja */
 });
-app.on('before-quit', () => store.flush());
+app.on('before-quit', () => {
+  store.flush();
+  require('./window-watcher')._stop();
+});

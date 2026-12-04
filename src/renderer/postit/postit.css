@@ -1,0 +1,127 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { padding: 5px; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+#note {
+  --ink: #2a2a2a;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px 4px 14px 4px;
+  background: #fff59d;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+#bar {
+  flex: none;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 7px;
+  background: rgba(0, 0, 0, 0.06);
+  -webkit-app-region: drag;
+  cursor: move;
+}
+#badges { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+#actions { display: flex; gap: 2px; -webkit-app-region: no-drag; flex: none; }
+#actions button {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: background 0.12s, opacity 0.12s, color 0.12s;
+}
+#actions button svg { width: 13px; height: 13px; }
+/* + e 📌 ficam bem discretos até passar o mouse; ⚙️ e ✕ sempre visíveis */
+#actions button.soft { opacity: 0; }
+#note:hover #actions button.soft { opacity: 0.75; }
+#actions button:hover { opacity: 1 !important; background: rgba(0, 0, 0, 0.75); color: #fff; }
+#actions #close:hover { background: #d63a2f; }
+#actions #pin.on { opacity: 1; }
+#actions #pin.on svg { fill: currentColor; }
+
+#text {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 12px 14px;
+  font-family: 'Segoe Print', 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+}
+#text::placeholder { color: var(--ink); opacity: 0.4; }
+#text::-webkit-scrollbar { width: 6px; }
+#text::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 3px; }
+
+#grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.18) 50%);
+  border-radius: 0 0 14px 0;
+}
+
+#picking {
+  position: absolute;
+  inset: 26px 0 0 0;
+  background: rgba(24, 25, 30, 0.9);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+  font-size: 13px;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+#picking[hidden] { display: none; }
+.pk-icon { font-size: 22px; }
+#picking button {
+  border: none;
+  background: #f7c948;
+  color: #1b1b1b;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+@keyframes pulse { 50% { background: rgba(24, 25, 30, 0.8); } }
+
+/* chamada de atenção (lembrete por horário) */
+#note.flash { animation: flash 0.5s ease-in-out 4; }
+@keyframes flash {
+  0%, 100% { transform: rotate(0); box-shadow: 0 2px 5px rgba(0,0,0,.28); }
+  25% { transform: rotate(-2deg); box-shadow: 0 0 0 3px #ff7a45, 0 4px 14px rgba(0,0,0,.35); }
+  75% { transform: rotate(2deg); box-shadow: 0 0 0 3px #ff7a45, 0 4px 14px rgba(0,0,0,.35); }
+}

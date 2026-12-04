@@ -44,3 +44,7 @@ input[type=range] { width: 180px; accent-color: var(--accent); }
 button.primary { background: var(--accent); color: #1b1b1b; border: none; border-radius: 6px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
 button.link { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; margin-top: 10px; font: inherit; font-size: 12px; }
 footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+details ul { margin: 8px 0 0 18px; color: var(--muted); font-size: 12px; }
+details li { margin: 4px 0; }

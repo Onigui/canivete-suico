@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Post-it — Configurações</title>
+  <link rel="stylesheet" href="../settings/settings.css" />
+  <link rel="stylesheet" href="postit-settings.css" />
+</head>
+<body>
+  <main>
+    <section>
+      <h2>Aparência</h2>
+      <div class="row">
+        <label>Cor</label>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="row">
+        <label for="font">Letra</label>
+        <select id="font">
+          <option value="Segoe Print">Manuscrita</option>
+          <option value="Segoe UI">Normal</option>
+          <option value="Comic Sans MS">Divertida</option>
+          <option value="Georgia">Clássica</option>
+          <option value="Consolas">Código</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="fontSize">Tamanho da letra</label>
+        <div class="inline"><input id="fontSize" type="range" min="10" max="40" step="1" /><span id="fontSizeVal" class="val"></span></div>
+      </div>
+      <div class="row">
+        <label for="opacity">Transparência</label>
+        <input id="opacity" type="range" min="0.35" max="1" step="0.05" />
+      </div>
+      <div class="row">
+        <label>Tamanho da nota</label>
+        <div class="inline">
+          <input id="width" type="number" min="160" max="1000" step="10" /> ×
+          <input id="height" type="number" min="110" max="1000" step="10" /> px
+        </div>
+      </div>
+      <button id="saveDefault" class="link">Usar este visual nas próximas notas</button>
+    </section>
+
+    <section>
+      <h2>Fixar num programa</h2>
+      <div id="pinOff">
+        <p class="hint">A nota só aparece quando o programa escolhido está em uso, e acompanha a janela quando você a move.</p>
+        <button id="pick" class="primary wide">📌 Escolher a janela…</button>
+        <p class="hint" id="pickingMsg" hidden>Agora clique na janela onde a nota deve ficar grudada.</p>
+      </div>
+      <div id="pinOn" hidden>
+        <p class="status ok" id="pinStatus"></p>
+        <label class="radio"><input type="radio" name="pinMode" value="program" /> <span id="modeProgram">Em qualquer janela do programa</span></label>
+        <label class="radio"><input type="radio" name="pinMode" value="title" /> Só quando o título da janela tiver:</label>
+        <input id="pinMatch" type="text" class="wide-input" />
+        <p class="hint">Serve para um <b>site</b> (nome da aba), um <b>arquivo</b> (nome do arquivo) ou uma <b>conversa</b>.</p>
+        <p class="hint mono" id="sampleTitle"></p>
+        <button id="unpin" class="link">Desafixar</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Lembrete por horário</h2>
+      <div id="schedOff">
+        <p class="hint">A nota fica guardada e pula na tela no horário marcado.</p>
+        <div class="row">
+          <label for="time">Horário</label>
+          <input id="time" type="time" value="09:00" />
+        </div>
+        <div class="row">
+          <label for="repeat">Repetir</label>
+          <select id="repeat">
+            <option value="once">Só uma vez</option>
+            <option value="daily">Todo dia</option>
+            <option value="weekdays">Dias úteis (seg a sex)</option>
+          </select>
+        </div>
+        <div class="row" id="dateRow">
+          <label for="date">Dia</label>
+          <input id="date" type="date" />
+        </div>
+        <button id="schedule" class="primary wide">⏰ Agendar e guardar a nota</button>
+      </div>
+      <div id="schedOn" hidden>
+        <p class="status ok" id="schedStatus"></p>
+        <button id="unschedule" class="link">Remover lembrete</button>
+      </div>
+    </section>
+
+    <details>
+      <summary>Como usar</summary>
+      <ul>
+        <li>Clique no <b>Post-it</b> do sol para mostrar as notas guardadas (ou criar uma).</li>
+        <li><b>+</b> cria outra nota com o mesmo visual. <b>✕</b> guarda a nota (ela não é apagada).</li>
+        <li>Arraste pelo topo para mover. O canto de baixo à direita muda o tamanho.</li>
+        <li><b>📌</b> gruda a nota numa janela: ela some quando você troca de programa e volta quando você abre ele de novo.</li>
+      </ul>
+    </details>
+
+    <button id="delete" class="danger">Excluir esta nota</button>
+  </main>
+  <footer>
+    <span id="version"></span>
+    <button id="done" class="primary">Concluir</button>
+  </footer>
+  <script src="postit-settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+select, input[type=time], input[type=date], .wide-input {
+  background: #15171b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit;
+  color-scheme: dark;
+}
+.wide-input { width: 100%; margin: 4px 0 2px; }
+.val { min-width: 26px; text-align: right; color: var(--muted); }
+button.primary.wide { width: 100%; margin-top: 8px; padding: 8px; }
+.radio { display: flex; align-items: center; gap: 6px; margin: 6px 0; cursor: pointer; }
+.radio input { accent-color: var(--accent); }
+.mono { font-family: Consolas, monospace; font-size: 11px; word-break: break-all; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+details ul { margin: 8px 0 0 18px; color: var(--muted); font-size: 12px; }
+details li { margin: 4px 0; }
+button.danger { width: 100%; background: transparent; color: #ff7b72; border: 1px solid #5a2a2a; border-radius: 8px; padding: 7px; cursor: pointer; font: inherit; margin-bottom: 8px; }
+button.danger:hover, button.danger.confirm { background: #d63a2f; color: #fff; border-color: #d63a2f; }
+.swatches { flex-wrap: wrap; justify-content: flex-end; max-width: 230px; }

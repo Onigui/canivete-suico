@@ -19,7 +19,12 @@ const DEFAULTS = {
     y: null
   },
   // fator de calibração por monitor (chave = id do monitor + resolução)
-  calibration: {}
+  calibration: {},
+  // notas do Post-it
+  postits: [],
+  postitDefaults: { color: '#fff59d', width: 240, height: 220, fontSize: 16, font: 'Segoe Print', opacity: 1 },
+  // dicas de primeiro uso já vistas
+  tipsSeen: {}
 };
 
 let file;

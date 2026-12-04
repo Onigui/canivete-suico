@@ -1,7 +1,7 @@
 {
   "name": "canivete-suico",
   "productName": "Canivete Suíço",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ícone flutuante sempre visível no Windows com ferramentas rápidas (régua em tamanho real e mais).",
   "main": "src/main/main.js",
   "author": "Guilherme",
@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/ruler-math.test.js",
+    "test": "node --test test/ruler-math.test.js test/postit-logic.test.js",
     "check": "node scripts/check-syntax.js && npm test",
     "dist": "electron-builder --win --publish never",
     "release:patch": "node scripts/release.js patch",

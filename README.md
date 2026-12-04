@@ -19,6 +19,15 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - ⚙️ **Engrenagem**: comprimento, unidade (cm, mm, polegadas), horizontal/vertical, cor, transparência e calibração.
 - ✕ **X**: guarda a régua de volta no canivete.
 
+### Ferramenta: Post-it 📝
+
+- Clique no **Post-it** do sol: mostra as notas guardadas (ou cria a primeira).
+- **+** cria outra nota com o mesmo visual. **✕** guarda a nota, sem apagar.
+- Arraste pelo topo para mover; o canto inferior direito muda o tamanho.
+- **📌 Fixar:** clique no alfinete e depois na janela desejada. A nota passa a aparecer só quando aquele programa está em uso e acompanha a janela. Nas configurações dá para restringir a um **site**, **arquivo** ou **conversa** pelo título da janela.
+- **⏰ Lembrete:** nas configurações, escolha o horário (uma vez, todo dia ou dias úteis). A nota fica guardada e pula na tela na hora marcada.
+- ⚙️ **Configurações:** cor, tipo e tamanho da letra, transparência, tamanho, "usar como padrão" e excluir.
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).
@@ -45,6 +54,10 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 3. O comando sobe a versão, faz o commit e envia para a `main`. O GitHub Actions percebe a versão nova, compila o instalador e publica no **Releases**. Todos os apps instalados recebem o aviso.
 
 > Dica: escreva o `CHANGELOG.md` antes de rodar o comando, porque o texto do aviso de atualização vem de lá.
+
+## Cronograma
+
+Veja as fases e o padrão das ferramentas em [ROADMAP.md](ROADMAP.md).
 
 ## Adicionar uma ferramenta nova
 

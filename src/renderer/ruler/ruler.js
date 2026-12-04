@@ -124,5 +124,9 @@ api.invoke('ruler:get-state').then((s) => {
   if (s) {
     state = s;
     draw();
+    // dica de primeiro uso (só na horizontal, onde cabe numa linha)
+    if (s.config.orientation === 'horizontal') {
+      CaniveteTip.show('ruler', 'Arraste para mover • <b>setas</b> = ajuste fino • <b>⚙️</b> calibração', { compact: true });
+    }
   }
 });

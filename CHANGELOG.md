@@ -2,6 +2,15 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.2.0] - 2026-12-04
+
+- Nova ferramenta: **Post-it** 📝 (é só clicar no raio novo do sol).
+- Notas sempre por cima de tudo, com cores, tipo e tamanho da letra, transparência e tamanho da nota.
+- **📌 Fixar numa janela:** a nota gruda num programa, site, arquivo ou conversa. Ela só aparece quando ele está em uso e acompanha a janela quando você a move.
+- **⏰ Lembrete:** a nota fica guardada e pula na tela no horário marcado (uma vez, todo dia ou em dias úteis).
+- **+** cria outra nota com o mesmo visual; **✕** guarda a nota sem apagar.
+- Dicas rápidas no primeiro uso de cada ferramenta e seção "Como usar" nas configurações.
+
 ## [0.1.0] - 2026-12-03
 
 - Primeira versão do Canivete Suíço.
