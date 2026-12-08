@@ -33,6 +33,15 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - **Central de notas** (botão de quadradinhos na nota ou menu do ícone): abas Na tela, Guardadas e Lixeira, busca, backups, exportar e importar.
 - **Segurança:** as notas ficam em `notas.json` na pasta de dados do programa, gravadas de forma atômica, com backup diário dos últimos 30 dias. Excluir manda para a Lixeira (30 dias).
 
+### Ferramenta: Sentinela de tela 👁
+
+- Clique na **Sentinela** do sol: a tela escurece. **Arraste** sobre a área que quer vigiar, ou **clique numa janela** para vigiar ela inteira (Esc cancela).
+- Enquanto vigia, a moldura fica amarela. Quando acontece o que você pediu, a moldura fica vermelha, toca um som e aparece uma notificação.
+- **Quando avisar:** quando a área **mudar** (mensagem, botão, preço, fila) ou quando ela **parar de mudar** (barra de progresso, renderização, download).
+- **Acompanhar a janela:** se a área estiver dentro de uma janela, ela se move junto e continua vigiando mesmo com outra janela por cima. Some quando a janela é minimizada e avisa se ela for fechada.
+- Arraste pela etiqueta para mover a área. **❚❚** pausa, **▶** volta a vigiar com uma nova referência, **⚙️** abre as opções (nome, sensibilidade, intervalo, som, notificação, o que fazer depois de avisar, marcar outra área).
+- Deixe o mouse fora da área: a seta aparece na captura, então a Sentinela espera o mouse sair para comparar.
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).

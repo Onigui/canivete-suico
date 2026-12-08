@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Sentinela — Configurações</title>
+  <link rel="stylesheet" href="../settings/settings.css" />
+  <link rel="stylesheet" href="../postit-settings/postit-settings.css" />
+</head>
+<body>
+  <main>
+    <section>
+      <h2>Sentinela</h2>
+      <div class="row">
+        <label for="name">Nome</label>
+        <input id="name" type="text" class="wide-input" style="width: 220px; margin: 0" maxlength="60" />
+      </div>
+      <p class="status ok" id="state"></p>
+    </section>
+
+    <section>
+      <h2>Quando avisar</h2>
+      <label class="radio"><input type="radio" name="mode" value="change" /> Quando a área <b>mudar</b></label>
+      <p class="hint" style="margin: -2px 0 6px 22px">Chegou mensagem, apareceu um botão, o preço mudou, a fila andou.</p>
+      <label class="radio"><input type="radio" name="mode" value="still" /> Quando a área <b>parar de mudar</b></label>
+      <p class="hint" style="margin: -2px 0 6px 22px">Barra de progresso que terminou, renderização ou download que acabou.</p>
+      <div class="row" id="stillRow">
+        <label for="stillSeconds">Parada há pelo menos</label>
+        <div class="inline"><input id="stillSeconds" type="number" min="3" max="600" step="1" /> segundos</div>
+      </div>
+      <div class="row">
+        <label>Sensibilidade</label>
+        <div class="seg" id="sensitivity">
+          <button data-v="alta">Alta</button><button data-v="media">Média</button><button data-v="baixa">Baixa</button>
+        </div>
+      </div>
+      <p class="hint" id="sensHint"></p>
+      <div class="row">
+        <label for="interval">Verificar a cada</label>
+        <select id="interval">
+          <option value="1">1 segundo</option>
+          <option value="2">2 segundos</option>
+          <option value="5">5 segundos</option>
+          <option value="10">10 segundos</option>
+          <option value="30">30 segundos</option>
+          <option value="60">1 minuto</option>
+        </select>
+      </div>
+    </section>
+
+    <section>
+      <h2>O aviso</h2>
+      <label class="radio"><input type="checkbox" id="sound" /> Tocar som</label>
+      <label class="radio"><input type="checkbox" id="notify" /> Mostrar notificação do Windows</label>
+      <div class="row">
+        <label for="afterAlert">Depois de avisar</label>
+        <select id="afterAlert">
+          <option value="pause">Parar e esperar eu ver</option>
+          <option value="continue">Continuar vigiando</option>
+        </select>
+      </div>
+    </section>
+
+    <section>
+      <h2>Área</h2>
+      <label class="radio"><input type="checkbox" id="follow" /> <span id="followLabel">Acompanhar a janela</span></label>
+      <p class="hint" id="followHint"></p>
+      <button id="reselect" class="primary wide">Marcar outra área</button>
+    </section>
+
+    <details>
+      <summary>Como usar</summary>
+      <ul>
+        <li>Clique na <b>Sentinela</b> do sol e arraste sobre a área que quer vigiar, ou clique numa janela para vigiar ela inteira.</li>
+        <li>Enquanto vigia, a moldura fica amarela. Quando acontece o que você pediu, ela fica vermelha, toca um som e aparece uma notificação.</li>
+        <li>Arraste pela etiqueta para mover a área. <b>❚❚</b> pausa e <b>▶</b> continua com uma nova referência.</li>
+        <li>Deixe o mouse fora da área: a seta do mouse aparece na captura, então a Sentinela espera ele sair.</li>
+        <li>Pode ter várias Sentinelas ao mesmo tempo.</li>
+      </ul>
+    </details>
+
+    <button id="remove" class="danger">Encerrar esta Sentinela</button>
+  </main>
+  <footer>
+    <span id="version"></span>
+    <button id="done" class="primary">Concluir</button>
+  </footer>
+  <script src="settings.js"></script>
+</body>
+</html>

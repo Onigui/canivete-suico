@@ -2,6 +2,15 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.3.0] - 2026-12-08
+
+- Nova ferramenta: **Sentinela de tela** 👁 (raio novo do sol).
+- Marque uma área de qualquer programa (arrastando, ou clicando numa janela para vigiar ela inteira) e ela avisa quando a área **mudar**: chegou mensagem, terminou o download, o preço mudou, a fila andou.
+- Modo **"quando parar de mudar"**: avisa quando uma barra de progresso, renderização ou cópia termina.
+- O aviso vem com moldura vermelha piscando, som e notificação do Windows.
+- A área pode **acompanhar a janela**: move junto com ela e continua vigiando mesmo com outra janela por cima.
+- Sensibilidade (alta, média, baixa), intervalo de verificação, "parar e esperar eu ver" ou "continuar vigiando" e várias Sentinelas ao mesmo tempo.
+
 ## [0.2.4] - 2026-12-08
 
 - Marca-texto com **6 cores** (clique direito → Marca-texto). O atalho Ctrl+Shift+H usa a última cor escolhida e nunca uma cor que some na cor da nota.

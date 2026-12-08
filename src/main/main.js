@@ -7,6 +7,7 @@ const dm = require('./display-metrics');
 const tools = require('./tools');
 const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
+const sentinel = require('./tools/sentinel');
 const updater = require('./updater');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
@@ -113,6 +114,7 @@ function createLauncher() {
     if (launcher && !launcher.isDestroyed()) launcher.setAlwaysOnTop(true, 'screen-saver');
     ruler.reassertTop();
     postit.reassertTop();
+    sentinel.reassertTop();
   }, 3000);
 }
 
@@ -305,6 +307,32 @@ function registerIpc() {
   ipcMain.handle('postit:central-get', () => postit.centralState());
   ipcMain.handle('postit:export', () => postit.exportNotes());
   ipcMain.handle('postit:import', () => postit.importNotes());
+  // Sentinela de tela
+  const num = (v) => Number(v) || 0;
+  ipcMain.handle('sentinel:window-at', (_e, x, y) => sentinel.windowAt({ x: num(x), y: num(y) }));
+  ipcMain.handle('sentinel:selected', (_e, r) => {
+    if (!r) return null;
+    sentinel.finishSelect({ x: num(r.x), y: num(r.y), width: num(r.width), height: num(r.height) });
+    return true;
+  });
+  ipcMain.handle('sentinel:cancel-select', () => sentinel.cancelSelect());
+  ipcMain.handle('sentinel:can-sample', (_e, id) => sentinel.canSample(id));
+  ipcMain.handle('sentinel:alert', (_e, id, info) => sentinel.onAlert(id, { changed: num(info && info.changed) }));
+  ipcMain.handle('sentinel:toggle', (_e, id) => sentinel.toggle(id));
+  ipcMain.handle('sentinel:capture-failed', (_e, id) => sentinel.captureFailed(id));
+  ipcMain.handle('sentinel:remove', (_e, id) => sentinel.remove(id));
+  ipcMain.handle('sentinel:update', (_e, id, patch) => sentinel.update(id, patch || {}));
+  ipcMain.handle('sentinel:get', (_e, id) => sentinel.get(id));
+  ipcMain.handle('sentinel:hover', (_e, id, v) => sentinel.setHover(id, !!v));
+  ipcMain.handle('sentinel:drag-start', (_e, id) => sentinel.dragStart(id));
+  ipcMain.handle('sentinel:drag-end', () => sentinel.dragEnd());
+  ipcMain.handle('sentinel:open-settings', (_e, id) => sentinel.openSettings(id));
+  ipcMain.handle('sentinel:close-settings', () => sentinel.closeSettings());
+  ipcMain.handle('sentinel:reselect', (_e, id) => {
+    sentinel.closeSettings();
+    sentinel.startSelect(id);
+  });
+
   ipcMain.handle('postit:restore-backup', (_e, name) => {
     try {
       return { ok: true, count: postit.restoreBackup(String(name)) };

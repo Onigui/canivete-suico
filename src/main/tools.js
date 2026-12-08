@@ -8,6 +8,7 @@
  */
 const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
+const sentinel = require('./tools/sentinel');
 
 const tools = [
   {
@@ -24,6 +25,13 @@ const tools = [
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/><path d="M8 9h8M8 12.5h5"/></svg>`,
     module: postit
+  },
+  {
+    id: 'sentinel',
+    name: 'Sentinela',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M6 12s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="12" cy="12" r="1.6"/></svg>`,
+    module: sentinel
   }
 ];
 

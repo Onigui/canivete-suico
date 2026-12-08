@@ -22,12 +22,13 @@
 |---|---|---|---|
 | 0 | 0.1.0 | **Régua em tamanho real** + ícone flutuante + atualização automática | ✅ Aprovada |
 | 1 | 0.2.0 | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário; Central de notas, lixeira, backups e fixar pelo endereço | ✅ Aprovada (0.2.4) |
-| 2 | 0.3.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço) | ⏳ Aguardando OK |
+| 2 | 0.3.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço) | 🧪 Em teste (0.3.0) |
 | 3 | 0.4.0 | **Gravador de passo a passo**: gera sozinho um guia com prints numerados de cada clique | ⏳ Aguardando OK |
 | 4 | 0.5.0 | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela para comparar antes de comprar | ⏳ Aguardando OK |
 | 5 | 0.6.0 | **Gabarito de bancada**: identifica parafuso, broca, pilha, aro de anel, bitola de fio e moeda encostando na tela | ⏳ Aguardando OK |
 | 6 | 0.7.0 | **Cortina de privacidade**: borra tudo menos a janela escolhida, com um clique | ⏳ Aguardando OK |
 | 7 | 0.8.0 | **Mesa de luz**: área de luz branca forte com gabarito em tamanho real para copiar desenhos | ⏳ Aguardando OK |
+| 8 | 0.9.0 | **Contador de tempo grudado**: cronômetro pequeno fixado num programa ou site que conta sozinho quanto tempo você passou nele hoje e só aparece quando você está nele | ⏳ Aguardando OK |
 
 ## Ideias guardadas para depois
 
@@ -39,4 +40,5 @@ O sol comporta bem 8 raios. A partir daí: as favoritas ficam nos raios e as dem
 
 ## Histórico de decisões
 
+- **2026-12-08:** Post-it aprovado; contas adiadas (Exportar/Importar cobre por enquanto); adicionado o Contador de tempo grudado; próxima fase: Sentinela de tela.
 - **2026-12-04:** descartadas ideias que o Windows ou o PowerToys já fazem bem (histórico de cópias, conta-gotas, OCR, régua de pixels, fixar janela no topo). Foco em ferramentas raras ou mal feitas por aí. O diferencial central é o **tamanho real calibrado** e o **"sempre por cima" com contexto**.

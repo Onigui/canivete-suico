@@ -14,9 +14,12 @@ const INVOKE = new Set([
   'postit:resize-start', 'postit:resize-end', 'postit:start-pick', 'postit:cancel-pick', 'postit:unpin',
   'postit:open-settings', 'postit:close-settings',
   'postit:show', 'postit:restore', 'postit:destroy-forever', 'postit:empty-trash', 'postit:open-central',
-  'postit:central-get', 'postit:export', 'postit:import', 'postit:restore-backup'
+  'postit:central-get', 'postit:export', 'postit:import', 'postit:restore-backup',
+  'sentinel:window-at', 'sentinel:selected', 'sentinel:cancel-select', 'sentinel:can-sample', 'sentinel:alert',
+  'sentinel:toggle', 'sentinel:remove', 'sentinel:update', 'sentinel:get', 'sentinel:hover', 'sentinel:drag-start',
+  'sentinel:drag-end', 'sentinel:open-settings', 'sentinel:close-settings', 'sentinel:reselect', 'sentinel:capture-failed'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state']);
 
 contextBridge.exposeInMainWorld('canivete', {
   invoke(channel, ...args) {
