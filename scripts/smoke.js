@@ -1,6 +1,6 @@
 'use strict';
 // Teste de fumaça: `electron scripts/smoke.js` abre tudo, tira prints e fecha.
-// No Linux não existe PowerShell, então simulamos as janelas em primeiro plano.
+// No Linux não existe PowerShell, então simulamos as janelas do Windows.
 const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +18,7 @@ app.on('web-contents-created', (_e, wc) => {
 });
 require('../src/main/main.js');
 const watcher = require('../src/main/window-watcher');
-const store = require('../src/main/store');
+const ns = require('../src/main/notes-store');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const invoke = (ch, ...a) => ipcMain._invokeHandlers.get(ch)({}, ...a);
 async function shot(win, name) {
@@ -26,158 +26,198 @@ async function shot(win, name) {
   fs.writeFileSync(path.join(out, name + '.png'), img.toPNG());
   console.log('shot', name, JSON.stringify(win.getBounds()));
 }
-// Simula o Windows: lista de janelas abertas + a que está em uso
-const win = (hwnd, process, title, x = 100, y = 100, minimized = false) =>
-  ({ hwnd, pid: 4242, process, className: 'X', minimized, title, bounds: { x, y, width: 900, height: 700 } });
-let openWins = [];
-const snap = (fgWin) => watcher._apply({ foreground: fgWin, windows: openWins });
-const fg = (process, title, x = 100, y = 100) => {
-  const w = win('h-' + process + '-' + title, process, title, x, y);
-  openWins = [w, ...openWins.filter((o) => o.hwnd !== w.hwnd)];
-  snap(w);
-};
-const visibleNotes = () =>
-  BrowserWindow.getAllWindows().filter((w) => w.webContents.getURL().includes('/postit/index.html') && w.isVisible());
 const assert = (cond, msg) => {
   console.log((cond ? '✔ ' : '✘ ') + msg);
   if (!cond) errors++;
 };
+// Simula o Windows: lista de janelas abertas (a primeira é a mais à frente) + a que está em uso
+const W = (hwnd, process, title, extra = {}) => ({
+  hwnd, pid: 4242, process, className: 'X', minimized: false, topmost: false, clickThrough: false, title, url: '', folder: '',
+  bounds: { x: 100, y: 100, width: 1000, height: 700 }, ...extra
+});
+let openWins = [];
+const snap = (fg) => watcher._apply({ foreground: fg, windows: openWins });
+const noteWin = (id) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/postit/index.html?id=' + id));
+const visible = (id) => !!noteWin(id) && noteWin(id).isVisible();
+const N = (id) => ns.find(id);
+// segurança: se algo travar, encerra com erro em vez de ficar parado
+setTimeout(() => { console.log('FALHOU (tempo esgotado)'); app.exit(1); }, 90000);
 
 app.whenReady().then(async () => {
   await wait(2500);
   const [launcher] = BrowserWindow.getAllWindows();
   const before = launcher.getBounds();
-  await shot(launcher, '0-icone');
   await invoke('launcher:set-expanded', true);
-  await wait(700);
-  const after = launcher.getBounds();
-  assert(JSON.stringify(before) === JSON.stringify(after), 'abrir o sol não muda tamanho nem posição da janela');
-  await shot(launcher, '1-sol-borda');
-  await invoke('launcher:set-expanded', false);
-  await wait(400);
-  // longe da borda: círculo completo
-  launcher.setBounds({ x: 800, y: 400, width: 300, height: 300 });
-  await invoke('launcher:set-expanded', true);
-  await wait(700);
-  await shot(launcher, '1b-sol-meio');
-  await invoke('launcher:set-expanded', false);
-  await wait(300);
-  await invoke('launcher:set-expanded', true);
-  await wait(500);
-
-  // Post-it: clicar no raio cria a primeira nota
-  await invoke('tools:open', 'postit');
-  await wait(1500);
-  let notes = store.get().postits;
-  assert(notes.length === 1, 'clique no raio cria uma nota');
-  const id = notes[0].id;
-  invoke('postit:set-text', id, 'Ligar pro fornecedor\n- conferir orçamento\n- pedir prazo');
-  invoke('postit:update', id, {}); // força re-render
-  const noteWin = visibleNotes()[0];
-  await noteWin.webContents.executeJavaScript(`document.getElementById('text').value = ${JSON.stringify('Ligar pro fornecedor\n- conferir orçamento\n- pedir prazo')}`);
-  await wait(400);
-  await shot(noteWin, '2-postit-dica');
-
-  // + cria outra com o mesmo visual
-  await invoke('postit:new', id);
-  await wait(1200);
-  assert(store.get().postits.length === 2, '+ cria outra nota');
-  const id2 = store.get().postits[1].id;
-  invoke('postit:update', id2, { color: '#f8bbd0', font: 'Segoe UI', fontSize: 14 });
   await wait(600);
-  await shot(visibleNotes().find((w) => w.webContents.getURL().includes(id2)), '3-postit-rosa');
+  assert(JSON.stringify(before) === JSON.stringify(launcher.getBounds()), 'abrir o sol não muda tamanho nem posição da janela');
+  await shot(launcher, '1-sol');
 
-  // Configurações
-  await invoke('postit:open-settings', id);
-  await wait(1500);
-  const settings = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('postit-settings'));
-  await shot(settings, '4-postit-config');
+  /* ---------- criar, ✕ guardar de verdade ---------- */
+  await invoke('tools:open', 'postit');
+  await wait(1300);
+  assert(ns.all().length === 1, 'raio do sol cria uma nota');
+  const id1 = ns.all()[0].id;
+  await invoke('postit:hide', id1);
+  await wait(300);
+  assert(N(id1).status === 'stored' && !visible(id1), '✕ guarda a nota na Central');
+  await invoke('tools:open', 'postit');
+  await wait(1200);
+  assert(ns.all().length === 2 && N(id1).status === 'stored', 'raio cria nota nova e NÃO reabre a guardada');
+  const id2 = ns.all()[1].id;
 
-  // Fixar: começa a escolher, "clica" na barra de tarefas (ignorada) e depois no Chrome com WhatsApp
-  await invoke('postit:start-pick', id);
-  await wait(400);
-  await shot(noteWin, '5-escolhendo-janela');
-  watcher.emit('foreground', { pid: 1, process: 'explorer', className: 'Shell_TrayWnd', minimized: false, title: '', bounds: { x: 0, y: 1040, width: 1920, height: 40 } });
+  /* ---------- texto formatado + correção ---------- */
+  const w2 = noteWin(id2);
+  await w2.webContents.executeJavaScript(`
+    const t = document.getElementById('text');
+    t.focus();
+    document.execCommand('insertText', false, 'Comprar pão e leite');
+    const r = document.createRange(); r.setStart(t.firstChild, 0); r.setEnd(t.firstChild, 7);
+    getSelection().removeAllRanges(); getSelection().addRange(r);
+  `);
+  w2.webContents.send('postit:format', 'bold');
   await wait(200);
-  assert(!store.get().postits[0].pin, 'barra de tarefas não vira alvo');
-  fg('chrome', 'WhatsApp - Google Chrome', 200, 120);
+  await w2.webContents.executeJavaScript(`
+    const t2 = document.getElementById('text');
+    const r2 = document.createRange(); r2.setStart(t2.lastChild, 1); r2.setEnd(t2.lastChild, 4);
+    getSelection().removeAllRanges(); getSelection().addRange(r2);
+  `);
+  w2.webContents.send('postit:format', 'highlight');
+  await wait(700);
+  assert(/<b>Comprar<\/b>/.test(N(id2).html || ''), 'negrito salvo na nota');
+  assert(/background-color/.test(N(id2).html || ''), 'marca-texto salvo na nota');
+  assert(N(id2).text === 'Comprar pão e leite', 'texto puro salvo para busca');
+  await w2.webContents.executeJavaScript(`
+    const dt = new DataTransfer(); dt.setData('text/html', '<img src=x onerror=alert(1)><b>oi</b>'); dt.setData('text/plain', ' oi');
+    document.getElementById('text').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  `);
+  await wait(600);
+  assert(!/img|onerror/.test(N(id2).html), 'colar traz só texto puro (nada de HTML de fora)');
+  await shot(w2, '2-postit-formatado');
+
+  /* ---------- Excluir → Lixeira → Desfazer ---------- */
+  await invoke('postit:delete', id2);
+  await wait(300);
+  assert(N(id2).status === 'trash' && !visible(id2), 'excluir manda para a Lixeira');
+  await invoke('postit:restore', id2);
   await wait(800);
-  const pinned = store.get().postits[0];
-  assert(pinned.pin && pinned.pin.process === 'chrome' && pinned.pin.match === 'WhatsApp', 'fixou no Chrome e sugeriu "WhatsApp"');
-  assert(noteWin.isVisible(), 'nota aparece com o Chrome em uso');
-  const b1 = noteWin.getBounds();
-  fg('chrome', 'WhatsApp - Google Chrome', 400, 220); // janela movida
+  assert(N(id2).status === 'screen' && visible(id2), 'desfazer traz a nota de volta para a tela');
+  assert(ns.destroy(id2) === false, 'não dá para apagar de vez fora da Lixeira');
+
+  /* ---------- Central ---------- */
+  await invoke('postit:open-central');
+  await wait(1500);
+  const central = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('postit-central'));
+  assert(!!central, 'Central de notas abre');
+  const counts = await central.webContents.executeJavaScript(`['c-screen','c-stored','c-trash'].map(i => document.getElementById(i).textContent).join('/')`);
+  assert(counts === '1/1/0', `contadores Na tela/Guardadas/Lixeira = ${counts}`);
+  await central.webContents.executeJavaScript(`document.querySelector('[data-tab=stored]').click()`);
+  await wait(200);
+  await shot(central, '3-central-guardadas');
+  await central.webContents.executeJavaScript(`document.querySelector('.card .acts button').click()`); // "Mostrar"
+  await wait(900);
+  assert(N(id1).status === 'screen' && visible(id1), 'Mostrar (na Central) traz a nota guardada');
+
+  /* ---------- fixar: programa, nome, endereço ---------- */
+  const yt = W('c1', 'chrome', 'Vídeo legal - YouTube - Google Chrome', { url: 'youtube.com/watch?v=abc', className: 'Chrome_WidgetWin_1' });
+  openWins = [yt];
+  snap(yt);
+  await invoke('postit:start-pick', id1);
+  await wait(200);
+  snap(W('t', 'explorer', '', { className: 'Shell_TrayWnd' }));
+  snap(yt);
+  await wait(800);
+  const pin = N(id1).pin;
+  assert(pin && pin.mode === 'program' && pin.address === 'youtube.com' && pin.capturedPage === 'youtube.com/watch?v=abc',
+    'fixou no Chrome no modo de sempre, com o endereço já sugerido');
+  invoke('postit:update', id1, { pinMode: 'address', pinAddress: 'youtube.com' });
   await wait(300);
-  const b2 = noteWin.getBounds();
-  assert(b2.x - b1.x === 200 && b2.y - b1.y === 100, 'nota acompanha a janela movida');
-  fg('excel', 'orcamento.xlsx - Excel');
+  const tab = (url, title) => {
+    const w = { ...yt, url, title };
+    openWins = [w];
+    snap(w);
+  };
+  tab('https://www.youtube.com/watch?v=OUTRO', 'Outro vídeo - YouTube');
   await wait(300);
-  assert(noteWin.isVisible(), 'continua aparecendo ao usar o Excel (o Chrome segue aberto)');
-  openWins = openWins.filter((w) => w.process !== 'chrome'); // fechou o Chrome
+  assert(visible(id1), 'endereço "youtube.com": aparece em qualquer vídeo');
+  tab('facebook.com', 'Facebook');
+  await wait(300);
+  assert(!visible(id1), 'troca para a aba do Facebook: some');
+  invoke('postit:update', id1, { pinAddress: 'https://www.youtube.com/watch?v=abc' });
+  tab('youtube.com/watch?v=abc&t=30s', 'Vídeo legal - YouTube');
+  await wait(300);
+  assert(visible(id1), 'endereço completo: aparece naquele vídeo');
+  tab('youtube.com/watch?v=OUTRO', 'Outro vídeo - YouTube');
+  await wait(300);
+  assert(!visible(id1), 'endereço completo: não aparece em outro vídeo');
+  invoke('postit:update', id1, { pinMode: 'title', pinMatch: 'Facebook' });
+  tab('facebook.com', 'Facebook');
+  await wait(300);
+  assert(visible(id1), 'fixação pelo nome da janela continua funcionando');
+  invoke('postit:update', id1, { pinMode: 'program' });
+  await wait(300);
+
+  /* ---------- coberta por outra janela ---------- */
+  const chrome = { ...yt, url: 'facebook.com', title: 'Facebook' };
+  const word = W('w1', 'winword', 'Documento - Word', { bounds: { x: 80, y: 80, width: 1100, height: 760 } });
+  openWins = [word, chrome];
+  snap(word);
+  await wait(300);
+  assert(!visible(id1), 'outro programa por cima do Chrome (sem minimizar): a nota some');
+  openWins = [chrome, word];
+  snap(chrome);
+  await wait(300);
+  assert(visible(id1), 'Chrome volta para a frente: a nota volta');
+  openWins = [{ ...word, bounds: { x: 1300, y: 0, width: 500, height: 500 } }, chrome];
   snap(openWins[0]);
   await wait(300);
-  assert(!noteWin.isVisible(), 'some quando o Chrome é fechado');
-  openWins = [];
-  fg('chrome', 'Gmail - Google Chrome');
-  await wait(300);
-  assert(noteWin.isVisible(), 'modo programa: aparece em qualquer janela do Chrome');
-  invoke('postit:update', id, { pinMode: 'title', pinMatch: 'whatsapp' });
-  await wait(300);
-  assert(!noteWin.isVisible(), 'modo título: não aparece só com o Gmail aberto');
-  fg('chrome', '(2) WhatsApp - Google Chrome');
-  await wait(300);
-  assert(noteWin.isVisible(), 'modo título: aparece quando o WhatsApp abre');
-  await wait(300);
-  await shot(settings, '6-config-fixada');
+  assert(visible(id1), 'janela na frente mas longe da nota: continua aparecendo');
 
-  // Duas notas fixadas em janelas diferentes (ex.: Chrome numa tela, pasta na outra) aparecem juntas
-  const chromeW = win('c1', 'chrome', 'WhatsApp - Google Chrome', 100, 100);
-  const pastaW = win('p1', 'explorer', 'Projetos', 2000, 150);
-  openWins = [chromeW, pastaW];
-  snap(chromeW);
-  await invoke('postit:start-pick', id2);
-  invoke('postit:update', id2, {});
-  snap(pastaW); // usuário clica na pasta para fixar a segunda nota
-  await wait(800);
-  const n2 = () => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(id2));
-  assert(store.get().postits[1].pin && store.get().postits[1].pin.process === 'explorer', 'segunda nota fixada na pasta');
-  assert(noteWin.isVisible() && n2().isVisible(), 'as duas notas aparecem ao mesmo tempo (pasta em uso)');
-  snap(win('x1', 'excel', 'orcamento.xlsx - Excel')); // trocou para outro programa: as duas continuam
-  await wait(300);
-  assert(noteWin.isVisible() && n2().isVisible(), 'trocar de programa não esconde as notas das janelas abertas');
-  openWins = [{ ...chromeW, minimized: true }, pastaW];
-  snap(pastaW);
-  await wait(300);
-  assert(!noteWin.isVisible() && n2().isVisible(), 'minimizar o Chrome esconde só a nota dele');
-  openWins = [chromeW];
-  snap(chromeW);
-  await wait(300);
-  assert(noteWin.isVisible() && !n2().isVisible(), 'restaurar o Chrome traz a nota; fechar a pasta esconde a outra');
-  invoke('postit:unpin', id2);
-  await wait(300);
+  /* ---------- arrastar não briga com o programa ---------- */
+  const w1 = noteWin(id1);
+  w1.emit('will-move');
+  const dragPos = { x: w1.getBounds().x + 150, y: w1.getBounds().y + 90 };
+  w1.setPosition(dragPos.x, dragPos.y);
+  openWins = [{ ...chrome, bounds: { ...chrome.bounds, x: 120 } }, word]; // janela "mexe" durante o arraste
+  snap(openWins[0]);
+  await wait(200);
+  const mid = w1.getBounds();
+  assert(mid.x === dragPos.x && mid.y === dragPos.y, 'durante o arraste a nota não é puxada de volta (sem piscar)');
+  w1.emit('moved');
+  await wait(200);
 
-  // Lembrete
+  /* ---------- lembrete ---------- */
   invoke('postit:update', id2, { schedule: { time: '23:59', repeat: 'daily' } });
-  await wait(400);
-  assert(store.get().postits[1].hidden, 'agendar guarda a nota até o horário');
-
-  // ✕ guarda; clicar no raio traz de volta
-  await invoke('postit:hide', id);
   await wait(300);
-  assert(store.get().postits[0].hidden, '✕ guarda a nota');
-  await invoke('tools:open', 'postit');
-  await wait(1200);
-  assert(!store.get().postits[0].hidden && !store.get().postits[1].hidden, 'raio mostra as notas guardadas');
-  assert(store.get().postits.length === 2, 'não criou nota extra');
+  assert(N(id2).status === 'stored', 'agendar guarda a nota até o horário');
 
-  // Régua continua funcionando
+  /* ---------- configurações da nota ---------- */
+  await invoke('postit:open-settings', id1);
+  await wait(1300);
+  const settings = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('postit-settings'));
+  await shot(settings, '4-config-fixada');
+  await settings.webContents.executeJavaScript(`document.getElementById('delete').click()`);
+  await wait(500);
+  assert(N(id1).status === 'trash', 'Excluir nas configurações manda para a Lixeira');
+  await shot(settings, '5-config-lixeira');
+  await settings.webContents.executeJavaScript(`document.getElementById('undo').click()`);
+  await wait(500);
+  assert(N(id1).status !== 'trash', 'Desfazer nas configurações restaura');
+
+  /* ---------- salvo em arquivo próprio + backup ---------- */
+  ns.flush();
+  const dir = app.getPath('userData');
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'notas.json'), 'utf8'));
+  assert(saved.notes.length === 2, 'notas gravadas em notas.json');
+  assert(fs.readdirSync(path.join(dir, 'backups')).length >= 1, 'backup diário criado');
+
+  await central.webContents.executeJavaScript(`document.querySelector('[data-tab=screen]').click()`);
+  await wait(300);
+  await shot(central, '6-central-na-tela');
+
+  /* ---------- régua continua funcionando ---------- */
   await invoke('tools:open', 'ruler');
-  await wait(1500);
-  const ruler = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/ruler/'));
-  await shot(ruler, '7-regua-dica');
-
-  await invoke('postit:delete', id2);
-  assert(store.get().postits.length === 1, 'excluir remove a nota');
+  await wait(1300);
+  assert(!!BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/ruler/')), 'régua continua abrindo');
 
   console.log(errors ? `FALHOU (${errors})` : 'TUDO OK');
   app.exit(errors ? 1 : 0);

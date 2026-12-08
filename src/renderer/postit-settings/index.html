@@ -53,10 +53,15 @@
       <div id="pinOn" hidden>
         <p class="status ok" id="pinStatus"></p>
         <label class="radio"><input type="radio" name="pinMode" value="program" /> <span id="modeProgram">Em qualquer janela do programa</span></label>
-        <label class="radio"><input type="radio" name="pinMode" value="title" /> Só quando o título da janela tiver:</label>
+        <label class="radio"><input type="radio" name="pinMode" value="title" /> Pelo nome da janela (título contém):</label>
         <input id="pinMatch" type="text" class="wide-input" />
-        <p class="hint">Serve para um <b>site</b> (nome da aba), um <b>arquivo</b> (nome do arquivo) ou uma <b>conversa</b>.</p>
         <p class="hint mono" id="sampleTitle"></p>
+        <div id="addressBlock">
+          <label class="radio"><input type="radio" name="pinMode" value="address" /> <span id="addressLabel">Pelo endereço:</span></label>
+          <input id="pinAddress" type="text" class="wide-input" placeholder="ex.: youtube.com" />
+          <p class="hint" id="addressHint"></p>
+          <button id="useFullPage" class="link" hidden>Usar o endereço completo desta página</button>
+        </div>
         <button id="unpin" class="link">Desafixar</button>
       </div>
     </section>
@@ -95,12 +100,26 @@
         <li>Clique no <b>Post-it</b> do sol para mostrar as notas guardadas (ou criar uma).</li>
         <li><b>+</b> cria outra nota com o mesmo visual. <b>✕</b> guarda a nota (ela não é apagada).</li>
         <li>Arraste pelo topo para mover. O canto de baixo à direita muda o tamanho.</li>
+        <li>Clique direito no texto: correção ortográfica e formatação (negrito, marca-texto, lista…).</li>
+        <li>O botão de quadradinhos abre a <b>Central de notas</b>, com todas as notas, a Lixeira e os backups.</li>
         <li><b>📌</b> gruda a nota numa janela: ela fica junto da janela e some só quando ela é minimizada ou fechada. Várias notas podem ficar grudadas em janelas diferentes ao mesmo tempo.</li>
       </ul>
     </details>
 
-    <button id="delete" class="danger">Excluir esta nota</button>
+    <button id="delete" class="danger">Excluir esta nota (vai para a Lixeira)</button>
+    <button id="openCentral" class="link">Abrir a Central de notas</button>
   </main>
+  <div id="trashed" class="overlay" hidden>
+    <div class="box">
+      <div class="big">🗑</div>
+      <p>Nota movida para a <b>Lixeira</b>.</p>
+      <p class="hint">Ela fica lá por 30 dias e pode ser restaurada pela Central de notas.</p>
+      <div class="row-btns">
+        <button id="undo" class="primary">Desfazer</button>
+        <button id="closeTrashed">Fechar</button>
+      </div>
+    </div>
+  </div>
   <footer>
     <span id="version"></span>
     <button id="done" class="primary">Concluir</button>

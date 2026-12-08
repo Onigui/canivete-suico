@@ -12,9 +12,11 @@ const INVOKE = new Set([
   'tips:should-show', 'tips:dismiss',
   'postit:get', 'postit:set-text', 'postit:update', 'postit:new', 'postit:hide', 'postit:delete',
   'postit:resize-start', 'postit:resize-end', 'postit:start-pick', 'postit:cancel-pick', 'postit:unpin',
-  'postit:open-settings', 'postit:close-settings'
+  'postit:open-settings', 'postit:close-settings',
+  'postit:show', 'postit:restore', 'postit:destroy-forever', 'postit:empty-trash', 'postit:open-central',
+  'postit:central-get', 'postit:export', 'postit:import', 'postit:restore-backup'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format']);
 
 contextBridge.exposeInMainWorld('canivete', {
   invoke(channel, ...args) {

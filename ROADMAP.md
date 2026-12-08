@@ -21,13 +21,14 @@
 | Fase | Versão | Ferramenta | Status |
 |---|---|---|---|
 | 0 | 0.1.0 | **Régua em tamanho real** + ícone flutuante + atualização automática | ✅ Aprovada |
-| 1 | 0.2.0 | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário | 🧪 Em teste (0.2.0 publicada) |
-| 2 | 0.3.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço) | ⏳ Aguardando OK |
-| 3 | 0.4.0 | **Gravador de passo a passo**: gera sozinho um guia com prints numerados de cada clique | ⏳ Aguardando OK |
-| 4 | 0.5.0 | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela para comparar antes de comprar | ⏳ Aguardando OK |
-| 5 | 0.6.0 | **Gabarito de bancada**: identifica parafuso, broca, pilha, aro de anel, bitola de fio e moeda encostando na tela | ⏳ Aguardando OK |
-| 6 | 0.7.0 | **Cortina de privacidade**: borra tudo menos a janela escolhida, com um clique | ⏳ Aguardando OK |
-| 7 | 0.8.0 | **Mesa de luz**: área de luz branca forte com gabarito em tamanho real para copiar desenhos | ⏳ Aguardando OK |
+| 1 | 0.2.0 | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário; Central de notas, lixeira, backups e fixar pelo endereço | 🧪 Em teste (0.2.3) |
+| 1.5 | 0.3.0 | **Contas e sincronização**: entrar com a conta e ter notas e configurações em qualquer computador | 📝 Proposta em discussão |
+| 2 | 0.4.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço) | ⏳ Aguardando OK |
+| 3 | 0.5.0 | **Gravador de passo a passo**: gera sozinho um guia com prints numerados de cada clique | ⏳ Aguardando OK |
+| 4 | 0.6.0 | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela para comparar antes de comprar | ⏳ Aguardando OK |
+| 5 | 0.7.0 | **Gabarito de bancada**: identifica parafuso, broca, pilha, aro de anel, bitola de fio e moeda encostando na tela | ⏳ Aguardando OK |
+| 6 | 0.8.0 | **Cortina de privacidade**: borra tudo menos a janela escolhida, com um clique | ⏳ Aguardando OK |
+| 7 | 0.9.0 | **Mesa de luz**: área de luz branca forte com gabarito em tamanho real para copiar desenhos | ⏳ Aguardando OK |
 
 ## Quando passar de 8 ferramentas
 

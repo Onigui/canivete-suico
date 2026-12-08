@@ -185,6 +185,7 @@ function buildMenu() {
       label: 'Ferramentas',
       submenu: tools.list().map((t) => ({ label: t.name, click: () => tools.open(t.id) }))
     },
+    { label: 'Central de notas (Post-it)', click: () => postit.openCentral() },
     { type: 'separator' },
     {
       label: updateAvailable ? '⬆ Atualização disponível — instalar' : 'Verificar atualizações',
@@ -295,7 +296,22 @@ function registerIpc() {
     postit.create(fromId);
   });
   ipcMain.handle('postit:hide', (_e, id) => postit.hide(id));
-  ipcMain.handle('postit:delete', (_e, id) => postit.remove(id));
+  ipcMain.handle('postit:delete', (_e, id) => postit.trash(id)); // vai para a Lixeira
+  ipcMain.handle('postit:show', (_e, id) => postit.show(id));
+  ipcMain.handle('postit:restore', (_e, id) => postit.restore(id));
+  ipcMain.handle('postit:destroy-forever', (_e, id) => postit.destroyForever(id));
+  ipcMain.handle('postit:empty-trash', () => postit.emptyTrash());
+  ipcMain.handle('postit:open-central', () => postit.openCentral());
+  ipcMain.handle('postit:central-get', () => postit.centralState());
+  ipcMain.handle('postit:export', () => postit.exportNotes());
+  ipcMain.handle('postit:import', () => postit.importNotes());
+  ipcMain.handle('postit:restore-backup', (_e, name) => {
+    try {
+      return { ok: true, count: postit.restoreBackup(String(name)) };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   ipcMain.handle('postit:resize-start', (_e, id) => postit.resizeStart(id));
   ipcMain.handle('postit:resize-end', () => postit.resizeEnd());
   ipcMain.handle('postit:start-pick', (_e, id) => postit.startPick(id));
@@ -309,6 +325,12 @@ function registerIpc() {
 
 app.whenReady().then(async () => {
   store.load();
+  // corretor ortográfico em português (e inglês) nas notas
+  try {
+    require('electron').session.defaultSession.setSpellCheckerLanguages(['pt-BR', 'en-US']);
+  } catch {
+    /* idioma indisponível: usa o padrão do Windows */
+  }
   registerIpc();
   await dm.refreshMonitors();
   createLauncher();
@@ -343,5 +365,6 @@ app.on('window-all-closed', () => {
 });
 app.on('before-quit', () => {
   store.flush();
+  postit.flush();
   require('./window-watcher')._stop();
 });

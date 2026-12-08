@@ -1,12 +1,18 @@
 'use strict';
 /**
- * Ferramenta Post-it: notas sempre por cima, que podem ser fixadas num programa/janela/site/arquivo
- * (só aparecem quando ele está em uso e acompanham a janela) ou aparecer num horário.
+ * Ferramenta Post-it: notas sempre por cima, que podem ser fixadas num programa, site, página,
+ * pasta ou janela (aparecem enquanto ela estiver aberta e acompanham a janela) ou aparecer num horário.
+ *
+ * Ciclo de vida de uma nota (campo status):
+ *   screen → na tela   |   stored → guardada na Central   |   trash → na Lixeira (30 dias)
+ * O ✕ guarda (não apaga). Excluir manda para a Lixeira, com "Desfazer". Apagar de vez só na Lixeira.
  */
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
-const { BrowserWindow, screen, shell } = require('electron');
+const { app, BrowserWindow, screen, shell, dialog } = require('electron');
 const store = require('../store');
+const ns = require('../notes-store');
 const watcher = require('../window-watcher');
 const P = require('../../shared/postit-logic');
 
@@ -21,33 +27,34 @@ const PICK_TIMEOUT_MS = 20000;
 const windows = new Map(); // id → BrowserWindow
 let settingsWin = null;
 let settingsNoteId = null;
+let centralWin = null;
 let lastExternal = null; // última janela em primeiro plano que não é do canivete
 let openWindows = []; // todas as janelas abertas (de outros programas)
 const targets = new Map(); // id da nota → janela que ela está acompanhando agora
 const lastHwnd = new Map(); // id da nota → última janela acompanhada (estabilidade)
 let resize = null;
 const picking = new Map(); // id → timeout
+const covered = new Set(); // notas fixadas cuja janela está coberta por outra janela
+const dragging = new Map(); // id → timer: enquanto o usuário arrasta, o programa não mexe na nota
 
 /* ---------------- dados ---------------- */
 
-function notes() {
-  return store.get().postits;
+const notes = () => ns.all();
+const find = (id) => ns.find(id);
+const alive = (w) => w && !w.isDestroyed();
+
+function changed(note, { touch = true } = {}) {
+  if (note && touch) ns.touch(note);
+  ns.save();
+  if (note) sendState(note);
+  refreshCentral();
 }
-function find(id) {
-  return notes().find((n) => n.id === id);
-}
-function save() {
-  store.save();
-}
+
 function isOpen() {
-  return [...windows.values()].some((w) => !w.isDestroyed() && w.isVisible());
+  return [...windows.values()].some((w) => alive(w) && w.isVisible());
 }
 
 /* ---------------- visibilidade ---------------- */
-
-function pinActive(note) {
-  return !!targets.get(note.id);
-}
 
 /** Recalcula qual janela cada nota fixada acompanha. */
 function updateTarget(note) {
@@ -60,17 +67,34 @@ function updateTarget(note) {
 }
 
 function shouldShow(note) {
-  if (note.hidden) return false;
-  if (picking.has(note.id)) return true;
-  if (note.pin) return pinActive(note);
+  if (note.status !== 'screen') return false;
+  if (picking.has(note.id) || dragging.has(note.id)) return true;
+  if (note.pin) return !!targets.get(note.id) && !covered.has(note.id);
   return true;
+}
+
+/** Atualiza se a janela da nota fixada está coberta por outra janela na frente dela. */
+function updateCovered(note) {
+  const t = targets.get(note.id);
+  if (!t || !note.pin) {
+    covered.delete(note.id);
+    return;
+  }
+  const rect = { x: t.bounds.x + note.pin.offsetX, y: t.bounds.y + note.pin.offsetY, width: note.width, height: note.height };
+  if (P.isCovered(rect, t, openWindows)) covered.add(note.id);
+  else covered.delete(note.id);
+}
+
+/** Arrastar começou: o programa para de reposicionar a nota até o usuário soltar. */
+function markDragging(id) {
+  clearTimeout(dragging.get(id));
+  dragging.set(id, setTimeout(() => dragging.delete(id), 1500)); // segurança caso o "soltou" se perca
 }
 
 function targetPosition(note) {
   const t = targets.get(note.id);
   if (!note.pin || !t) return { x: note.x, y: note.y };
-  const b = t.bounds;
-  return { x: Math.round(b.x + note.pin.offsetX), y: Math.round(b.y + note.pin.offsetY) };
+  return { x: Math.round(t.bounds.x + note.pin.offsetX), y: Math.round(t.bounds.y + note.pin.offsetY) };
 }
 
 function createWindow(note) {
@@ -95,6 +119,11 @@ function createWindow(note) {
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.loadFile(path.join(RENDERER, 'postit', 'index.html'), { query: { id: note.id } });
+  win.webContents.on('context-menu', (_e, params) => contextMenu(win, params));
+  win.on('will-move', () => markDragging(note.id));
+  win.on('move', () => {
+    if (dragging.has(note.id)) markDragging(note.id); // arraste longo: continua protegido
+  });
   win.on('moved', () => onMoved(note.id));
   win.on('closed', () => windows.delete(note.id));
   windows.set(note.id, win);
@@ -104,14 +133,15 @@ function createWindow(note) {
 /** Aplica o estado de uma nota à sua janela (mostrar, esconder, posicionar). */
 function sync(note, { focus = false } = {}) {
   let win = windows.get(note.id);
+  if (dragging.has(note.id) && alive(win)) return; // não briga com o arraste do usuário
   if (!shouldShow(note)) {
-    if (win && !win.isDestroyed()) {
-      if (note.hidden) win.destroy(); // guardada: libera memória
-      else win.hide(); // fixada, programa fora de uso: só esconde
+    if (alive(win)) {
+      if (note.status !== 'screen') win.destroy(); // guardada/lixeira: libera memória
+      else win.hide(); // fixada, janela minimizada/fechada: só esconde
     }
     return;
   }
-  if (!win || win.isDestroyed()) {
+  if (!alive(win)) {
     win = createWindow(note);
     win.once('ready-to-show', () => {
       if (!shouldShow(note)) return;
@@ -134,24 +164,36 @@ function place(note, win) {
   }
 }
 
-function syncAll() {
-  for (const n of notes()) sync(n);
-  updateWatcher();
-}
-
-/** Liga o vigia só se houver nota fixada (ou escolhendo janela). */
+/** Liga o vigia de janelas só se houver nota fixada na tela (ou escolhendo janela). */
 function updateWatcher() {
   for (const n of notes()) {
-    if (n.pin && !n.hidden) watcher.acquire('pin:' + n.id);
+    if (n.pin && n.status === 'screen') watcher.acquire('pin:' + n.id);
     else watcher.release('pin:' + n.id);
   }
 }
 
-function sendState(note) {
-  const win = windows.get(note.id);
-  if (win && !win.isDestroyed()) win.webContents.send('postit:state', noteView(note));
-  if (settingsWin && !settingsWin.isDestroyed() && settingsNoteId === note.id) {
-    settingsWin.webContents.send('postit:state', noteView(note));
+function syncAll() {
+  for (const n of notes()) {
+    if (n.pin) updateTarget(n);
+    sync(n);
+  }
+  updateWatcher();
+}
+
+function pinLabel(pin) {
+  if (!pin) return null;
+  const app = P.friendlyProcess(pin.process);
+  switch (pin.mode) {
+    case 'address': {
+      const a = String(pin.address || '');
+      if (pin.kind === 'folder') return `Pasta · ${a.split('\\').pop() || a}`;
+      const short = P.normalizeAddress(a);
+      return `${app} · ${short.length > 30 ? short.slice(0, 29) + '…' : short}`;
+    }
+    case 'title':
+      return pin.match ? `${app}: ${pin.match}` : app;
+    default:
+      return app;
   }
 }
 
@@ -160,17 +202,22 @@ function noteView(note) {
   return {
     ...note,
     picking: picking.has(note.id),
-    pinLabel: note.pin ? (note.pin.mode === 'title' && note.pin.match ? `${P.friendlyProcess(note.pin.process)}: ${note.pin.match}` : P.friendlyProcess(note.pin.process)) : null,
+    pinLabel: pinLabel(note.pin),
     nextAt: next ? next.toISOString() : null
   };
 }
 
-/* ---------------- janela em primeiro plano ---------------- */
+function sendState(note) {
+  const win = windows.get(note.id);
+  if (alive(win)) win.webContents.send('postit:state', noteView(note));
+  if (alive(settingsWin) && settingsNoteId === note.id) settingsWin.webContents.send('postit:state', noteView(note));
+}
+
+/* ---------------- janelas abertas ---------------- */
 
 watcher.on('foreground', (fg) => {
   if (fg.pid === process.pid) return; // clicou numa nota/janela do próprio canivete: não muda nada
   lastExternal = fg;
-  // escolhendo janela para fixar?
   for (const [id] of picking) {
     if (P.isPickable(fg, process.pid)) finishPick(id, fg);
   }
@@ -178,20 +225,21 @@ watcher.on('foreground', (fg) => {
 
 // Foto de todas as janelas abertas: cada nota fixada aparece se a janela dela estiver aberta
 // (em qualquer monitor) e some só quando ela é minimizada ou fechada.
-watcher.on('snapshot', ({ windows }) => {
-  openWindows = windows.filter((w) => w.pid !== process.pid);
+watcher.on('snapshot', ({ windows: list }) => {
+  openWindows = list.filter((w) => w.pid !== process.pid);
   for (const n of notes()) {
-    if (!n.pin) continue;
+    if (!n.pin || n.status !== 'screen') continue;
     updateTarget(n);
+    updateCovered(n);
     sync(n);
   }
 });
 
-/* ---------------- ações ---------------- */
+/* ---------------- criar / guardar / mostrar ---------------- */
 
 function cascadePosition(width, height) {
   const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  const k = notes().filter((n) => !n.hidden && !n.pin).length % 6;
+  const k = notes().filter((n) => n.status === 'screen' && !n.pin).length % 6;
   return {
     x: Math.round(a.x + a.width / 2 - width / 2 + k * 28),
     y: Math.round(a.y + a.height / 3 - height / 2 + k * 28)
@@ -204,7 +252,8 @@ function create(from) {
   const width = base.width || d.width;
   const height = base.height || d.height;
   let pos = cascadePosition(width, height);
-  if (from) pos = { x: from.x + 28, y: from.y + 28 };
+  if (from && from.status === 'screen' && !from.pin) pos = { x: from.x + 28, y: from.y + 28 };
+  const now = new Date().toISOString();
   const note = {
     id: crypto.randomUUID(),
     text: '',
@@ -216,67 +265,150 @@ function create(from) {
     opacity: base.opacity || d.opacity,
     x: pos.x,
     y: pos.y,
-    hidden: false,
+    status: 'screen',
     pin: null,
     schedule: null,
-    createdAt: new Date().toISOString()
+    createdAt: now,
+    updatedAt: now
   };
-  notes().push(note);
-  save();
+  ns.add(note);
   sync(note, { focus: true });
+  refreshCentral();
   return note;
 }
 
-/** Clique no raio do sol: mostra as notas guardadas; se nenhuma aparecer, cria uma nova. */
+/** Clique no raio do sol: cria uma nota nova. */
 function open() {
-  let shown = 0;
-  for (const n of notes()) {
-    n.hidden = false;
-    if (shouldShow(n)) shown++;
+  create();
+}
+
+/** Mostrar na tela (vindo da Central). */
+function show(id) {
+  const n = find(id);
+  if (!n || n.status === 'trash') return;
+  n.status = 'screen';
+  // se a posição salva ficou fora das telas (monitor desligado), traz para perto do cursor
+  if (!n.pin && !screen.getAllDisplays().some((d) => {
+    const a = d.workArea;
+    return n.x >= a.x - 40 && n.y >= a.y - 20 && n.x < a.x + a.width - 40 && n.y < a.y + a.height - 40;
+  })) {
+    Object.assign(n, cascadePosition(n.width, n.height));
   }
-  save();
-  syncAll();
-  if (shown === 0) create();
+  if (n.pin) updateTarget(n);
+  sync(n, { focus: !n.pin });
+  updateWatcher();
+  changed(n, { touch: false });
+}
+
+/** ✕: guarda na Central (sai da tela e não volta sozinha). */
+function hide(id) {
+  const n = find(id);
+  if (!n || n.status === 'trash') return;
+  n.status = 'stored';
+  cancelPick(id);
+  sync(n);
+  updateWatcher();
+  changed(n, { touch: false });
+  if (settingsNoteId === id) closeSettings();
 }
 
 function close() {
-  for (const n of notes()) n.hidden = true;
-  save();
+  for (const n of notes()) if (n.status === 'screen') n.status = 'stored';
   syncAll();
+  changed(null);
 }
 
-function hide(id) {
+/** Excluir: vai para a Lixeira (dá para desfazer). */
+function trash(id) {
   const n = find(id);
-  if (!n) return;
-  n.hidden = true;
-  cancelPick(id);
-  save();
-  sync(n);
-  updateWatcher();
-  if (settingsNoteId === id) closeSettings();
-}
-
-function remove(id) {
-  const list = notes();
-  const i = list.findIndex((n) => n.id === id);
-  if (i < 0) return;
+  if (!n) return null;
   cancelPick(id);
   watcher.release('pin:' + id);
   targets.delete(id);
-  lastHwnd.delete(id);
-  const win = windows.get(id);
-  if (win && !win.isDestroyed()) win.destroy();
-  list.splice(i, 1);
-  save();
-  if (settingsNoteId === id) closeSettings();
+  ns.moveToTrash(id);
+  sync(n);
+  updateWatcher();
+  refreshCentral();
+  return noteView(n);
 }
 
-function setText(id, text) {
+function restore(id) {
+  const n = ns.restoreFromTrash(id);
+  if (!n) return null;
+  if (n.pin) updateTarget(n);
+  sync(n);
+  updateWatcher();
+  sendState(n);
+  refreshCentral();
+  return noteView(n);
+}
+
+function destroyForever(id) {
+  const ok = ns.destroy(id);
+  refreshCentral();
+  return ok;
+}
+
+function emptyTrash() {
+  const k = ns.emptyTrash();
+  refreshCentral();
+  return k;
+}
+
+/** Conteúdo da nota: { html (formatação), text (texto puro, para busca e prévia) } ou só texto. */
+function setText(id, content) {
   const n = find(id);
   if (!n) return;
-  n.text = String(text).slice(0, 20000);
-  save();
+  const c = typeof content === 'string' ? { text: content, html: null } : content || {};
+  const t = String(c.text || '').slice(0, 20000);
+  const h = c.html == null ? null : String(c.html).slice(0, 200000);
+  if (t === n.text && h === (n.html == null ? null : n.html)) return;
+  n.text = t;
+  n.html = h;
+  changed(n);
 }
+
+/** Clique direito: correção ortográfica + editar + formatar. */
+function contextMenu(win, params) {
+  const { Menu } = require('electron');
+  const wc = win.webContents;
+  const items = [];
+  if (params.misspelledWord) {
+    const sugs = (params.dictionarySuggestions || []).slice(0, 6);
+    if (sugs.length) for (const sug of sugs) items.push({ label: sug, click: () => wc.replaceMisspelling(sug) });
+    else items.push({ label: 'Nenhuma sugestão', enabled: false });
+    items.push({
+      label: `Adicionar "${params.misspelledWord}" ao dicionário`,
+      click: () => wc.session.addWordToSpellCheckerDictionary(params.misspelledWord)
+    });
+    items.push({ type: 'separator' });
+  }
+  if (params.isEditable) {
+    const f = params.editFlags || {};
+    const fmt = (cmd) => () => wc.send('postit:format', cmd);
+    const has = !!params.selectionText;
+    items.push(
+      { label: 'Recortar', role: 'cut', enabled: f.canCut },
+      { label: 'Copiar', role: 'copy', enabled: f.canCopy },
+      { label: 'Colar', role: 'paste', enabled: f.canPaste },
+      { label: 'Selecionar tudo', role: 'selectAll' },
+      { type: 'separator' },
+      { label: 'Negrito', accelerator: 'Ctrl+B', registerAccelerator: false, enabled: has, click: fmt('bold') },
+      { label: 'Itálico', accelerator: 'Ctrl+I', registerAccelerator: false, enabled: has, click: fmt('italic') },
+      { label: 'Sublinhado', accelerator: 'Ctrl+U', registerAccelerator: false, enabled: has, click: fmt('underline') },
+      { label: 'Riscado', accelerator: 'Ctrl+Shift+X', registerAccelerator: false, enabled: has, click: fmt('strikeThrough') },
+      { label: 'Marca-texto', accelerator: 'Ctrl+Shift+H', registerAccelerator: false, enabled: has, click: fmt('highlight') },
+      { label: 'Lista', accelerator: 'Ctrl+Shift+L', registerAccelerator: false, click: fmt('list') },
+      { type: 'separator' },
+      { label: 'Limpar formatação', enabled: has, click: fmt('clear') }
+    );
+  } else if (params.selectionText) {
+    items.push({ label: 'Copiar', role: 'copy' });
+  }
+  if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
+}
+
+const PIN_MODES = ['program', 'title', 'address'];
 
 function update(id, patch) {
   const n = find(id);
@@ -287,54 +419,57 @@ function update(id, patch) {
   if (typeof patch.opacity === 'number') n.opacity = Math.min(1, Math.max(0.35, patch.opacity));
   if (typeof patch.width === 'number') n.width = Math.min(MAX_W, Math.max(MIN_W, Math.round(patch.width)));
   if (typeof patch.height === 'number') n.height = Math.min(MAX_H, Math.max(MIN_H, Math.round(patch.height)));
-  if (patch.pinMode === 'program' || patch.pinMode === 'title') {
-    if (n.pin) n.pin.mode = patch.pinMode;
+  if (n.pin && PIN_MODES.includes(patch.pinMode)) n.pin.mode = patch.pinMode;
+  if (n.pin && typeof patch.pinMatch === 'string') n.pin.match = patch.pinMatch.slice(0, 200);
+  if (n.pin && typeof patch.pinAddress === 'string') n.pin.address = patch.pinAddress.trim().slice(0, 500);
+  if (n.pin && ('pinMode' in patch || 'pinMatch' in patch || 'pinAddress' in patch)) {
+    updateTarget(n);
+    updateCovered(n);
   }
-  if (typeof patch.pinMatch === 'string' && n.pin) n.pin.match = patch.pinMatch.slice(0, 200);
-  if (n.pin && ('pinMode' in patch || 'pinMatch' in patch)) updateTarget(n);
   if ('schedule' in patch) {
     const s = patch.schedule;
     if (!s) {
-      if (n.schedule) n.hidden = false; // removeu o lembrete: a nota volta a aparecer
+      if (n.schedule && n.status === 'stored') n.status = 'screen'; // removeu o lembrete: a nota volta
       n.schedule = null;
-    }
-    else if (P.parseTime(s.time) && ['once', 'daily', 'weekdays'].includes(s.repeat)) {
+    } else if (P.parseTime(s.time) && ['once', 'daily', 'weekdays'].includes(s.repeat)) {
       // "lastFired = agora" evita disparar na hora por uma ocorrência que já passou hoje
       n.schedule = { time: s.time, repeat: s.repeat, date: s.repeat === 'once' ? s.date || null : null, lastFired: new Date().toISOString() };
-      n.hidden = true; // fica guardada até o horário
+      n.status = 'stored'; // fica guardada até o horário
     }
   }
   if (patch.saveAsDefault) {
     store.update({ postitDefaults: { color: n.color, width: n.width, height: n.height, fontSize: n.fontSize, font: n.font, opacity: n.opacity } });
   }
-  save();
   sync(n);
   updateWatcher();
-  sendState(n);
+  changed(n);
   return noteView(n);
 }
 
 function onMoved(id) {
+  clearTimeout(dragging.get(id));
+  dragging.delete(id);
   const n = find(id);
   const win = windows.get(id);
-  if (!n || !win || win.isDestroyed()) return;
+  if (!n || !alive(win)) return;
   const b = win.getBounds();
   const t = targets.get(id);
   if (n.pin && t) {
     n.pin.offsetX = b.x - t.bounds.x;
     n.pin.offsetY = b.y - t.bounds.y;
+    updateCovered(n);
   } else {
     n.x = b.x;
     n.y = b.y;
   }
-  save();
+  changed(n, { touch: false });
 }
 
 /* ---------------- tamanho (alça no canto) ---------------- */
 
 function resizeStart(id) {
   const win = windows.get(id);
-  if (!win) return;
+  if (!alive(win)) return;
   const b = win.getBounds();
   const c = screen.getCursorScreenPoint();
   resize = { id, w: b.width, h: b.height, cx: c.x, cy: c.y };
@@ -344,7 +479,7 @@ function resizeMove() {
   if (!resize) return;
   const n = find(resize.id);
   const win = windows.get(resize.id);
-  if (!n || !win || win.isDestroyed()) return resizeEnd();
+  if (!n || !alive(win)) return resizeEnd();
   const c = screen.getCursorScreenPoint();
   n.width = Math.min(MAX_W, Math.max(MIN_W, resize.w + c.x - resize.cx));
   n.height = Math.min(MAX_H, Math.max(MIN_H, resize.h + c.y - resize.cy));
@@ -357,11 +492,10 @@ function resizeEnd() {
   resizeMove();
   const n = find(resize.id);
   resize = null;
-  save();
-  if (n) sendState(n);
+  if (n) changed(n, { touch: false });
 }
 
-/* ---------------- fixar em programa/janela ---------------- */
+/* ---------------- fixar em programa / site / pasta ---------------- */
 
 function startPick(id) {
   const n = find(id);
@@ -388,32 +522,23 @@ function finishPick(id, fg) {
   picking.delete(id);
   watcher.release('pick:' + id);
   if (!n) return;
-  // coloca a nota no canto superior direito da janela escolhida
-  const b = fg.bounds;
-  n.pin = {
-    process: fg.process,
-    // apps da Microsoft Store compartilham o mesmo processo: aí o título é o que identifica o app
-    mode: fg.process === 'applicationframehost' ? 'title' : 'program',
-    match: fg.process === 'applicationframehost' ? fg.title : P.suggestTitleMatch(fg.title),
-    sampleTitle: fg.title,
-    offsetX: Math.max(8, b.width - n.width - 24),
-    offsetY: 56
-  };
-  n.hidden = false;
-  save();
+  // a foto completa tem o endereço/pasta lido; usa ela se já tiver essa janela
+  const full = openWindows.find((w) => w.hwnd === fg.hwnd) || fg;
+  n.pin = P.buildPin(full, n.width);
+  n.status = 'screen';
   lastExternal = fg;
-  targets.set(id, fg);
-  lastHwnd.set(id, fg.hwnd);
+  targets.set(id, full);
+  lastHwnd.set(id, full.hwnd);
   updateWatcher();
   sync(n);
-  sendState(n);
+  changed(n);
 }
 
 function unpin(id) {
   const n = find(id);
   if (!n) return null;
   const win = windows.get(id);
-  if (win && !win.isDestroyed() && win.isVisible()) {
+  if (alive(win) && win.isVisible()) {
     const b = win.getBounds();
     n.x = b.x;
     n.y = b.y;
@@ -421,10 +546,9 @@ function unpin(id) {
   n.pin = null;
   targets.delete(id);
   lastHwnd.delete(id);
-  save();
   updateWatcher();
   sync(n);
-  sendState(n);
+  changed(n);
   return noteView(n);
 }
 
@@ -433,26 +557,27 @@ function unpin(id) {
 function tickSchedules() {
   const now = new Date();
   for (const n of notes()) {
-    if (!n.schedule || !P.isDue(n.schedule, now)) continue;
+    if (n.status === 'trash' || !n.schedule || !P.isDue(n.schedule, now)) continue;
     n.schedule.lastFired = now.toISOString();
-    n.hidden = false;
-    save();
-    sync(n, { focus: false });
+    n.status = 'screen';
+    if (n.pin) updateTarget(n);
+    sync(n);
     updateWatcher();
+    changed(n, { touch: false });
     shell.beep();
     setTimeout(() => {
       const win = windows.get(n.id);
-      if (win && !win.isDestroyed()) win.webContents.send('postit:flash');
+      if (alive(win)) win.webContents.send('postit:flash');
     }, 600);
   }
 }
 
-/* ---------------- configurações ---------------- */
+/* ---------------- configurações da nota ---------------- */
 
 function openSettings(id) {
   const n = find(id);
   if (!n) return;
-  if (settingsWin && !settingsWin.isDestroyed()) {
+  if (alive(settingsWin)) {
     if (settingsNoteId === id) {
       settingsWin.show();
       settingsWin.focus();
@@ -464,16 +589,16 @@ function openSettings(id) {
   const noteWin = windows.get(id);
   let x;
   let y;
-  if (noteWin && !noteWin.isDestroyed()) {
+  if (alive(noteWin) && noteWin.isVisible()) {
     const b = noteWin.getBounds();
     const area = screen.getDisplayMatching(b).workArea;
     x = b.x + b.width + 12;
     if (x + 420 > area.x + area.width) x = Math.max(area.x, b.x - 432);
-    y = Math.min(Math.max(area.y, b.y), area.y + area.height - 600);
+    y = Math.min(Math.max(area.y, b.y), area.y + area.height - 640);
   }
   settingsWin = new BrowserWindow({
     width: 420,
-    height: 600,
+    height: 640,
     x,
     y,
     title: 'Post-it — Configurações',
@@ -498,8 +623,98 @@ function openSettings(id) {
 }
 
 function closeSettings() {
-  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close();
+  if (alive(settingsWin)) settingsWin.close();
 }
+
+/* ---------------- Central de notas ---------------- */
+
+function openCentral() {
+  if (alive(centralWin)) {
+    centralWin.show();
+    centralWin.focus();
+    return;
+  }
+  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  centralWin = new BrowserWindow({
+    width: 760,
+    height: 620,
+    x: Math.round(a.x + (a.width - 760) / 2),
+    y: Math.round(a.y + (a.height - 620) / 2),
+    minWidth: 560,
+    minHeight: 420,
+    title: 'Post-it — Central de notas',
+    autoHideMenuBar: true,
+    alwaysOnTop: true,
+    backgroundColor: '#1d1f24',
+    show: false,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false }
+  });
+  centralWin.setMenu(null);
+  centralWin.setAlwaysOnTop(true, 'floating');
+  centralWin.loadFile(path.join(RENDERER, 'postit-central', 'index.html'));
+  centralWin.once('ready-to-show', () => centralWin.show());
+  centralWin.on('closed', () => {
+    centralWin = null;
+  });
+}
+
+function centralState() {
+  const list = notes()
+    .map(noteView)
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  return { notes: list, backups: ns.listBackups(), trashDays: ns.TRASH_DAYS, dataDir: app.getPath('userData') };
+}
+
+let centralTimer = null;
+function refreshCentral() {
+  if (!alive(centralWin)) return;
+  clearTimeout(centralTimer);
+  centralTimer = setTimeout(() => {
+    if (alive(centralWin)) centralWin.webContents.send('postit:central-refresh', centralState());
+  }, 120);
+}
+
+async function exportNotes() {
+  const parent = alive(centralWin) ? centralWin : undefined;
+  const { canceled, filePath } = await dialog.showSaveDialog(parent, {
+    title: 'Exportar notas',
+    defaultPath: path.join(app.getPath('documents'), `notas-canivete-${new Date().toISOString().slice(0, 10)}.json`),
+    filters: [{ name: 'Notas do Canivete', extensions: ['json'] }]
+  });
+  if (canceled || !filePath) return { ok: false };
+  const count = ns.exportTo(filePath);
+  return { ok: true, count, filePath };
+}
+
+async function importNotes() {
+  const parent = alive(centralWin) ? centralWin : undefined;
+  const { canceled, filePaths } = await dialog.showOpenDialog(parent, {
+    title: 'Importar notas',
+    properties: ['openFile'],
+    filters: [{ name: 'Notas do Canivete', extensions: ['json'] }]
+  });
+  if (canceled || !filePaths.length) return { ok: false };
+  try {
+    const count = ns.importFrom(filePaths[0], () => crypto.randomUUID());
+    refreshCentral();
+    return { ok: true, count };
+  } catch (e) {
+    return { ok: false, error: 'Arquivo inválido: não parece uma exportação de notas.' };
+  }
+}
+
+function restoreBackup(name) {
+  // tira da tela o que estiver aberto e recarrega tudo do backup
+  for (const w of windows.values()) if (alive(w)) w.destroy();
+  windows.clear();
+  targets.clear();
+  const count = ns.restoreBackup(name);
+  syncAll();
+  refreshCentral();
+  return count;
+}
+
+/* ---------------- geral ---------------- */
 
 function get(id) {
   const n = find(id);
@@ -507,25 +722,52 @@ function get(id) {
 }
 
 function reassertTop() {
-  for (const w of windows.values()) if (!w.isDestroyed() && w.isVisible()) w.setAlwaysOnTop(true, 'screen-saver');
+  for (const [id, w] of windows) if (alive(w) && w.isVisible() && !dragging.has(id)) w.setAlwaysOnTop(true, 'screen-saver');
 }
 
-/** Chamado ao iniciar o app: restaura notas visíveis e liga o lembrete. */
+/** Chamado ao iniciar o app: abre as notas com segurança, restaura as da tela e liga o lembrete. */
 function init() {
-  for (const n of notes()) sync(n);
-  updateWatcher();
+  const legacy = store.get().postits;
+  const source = ns.init(app.getPath('userData'), legacy);
+  // migração da v0.2.x concluída: as notas agora vivem em notas.json
+  if (Array.isArray(legacy) && legacy.length && fs.existsSync(path.join(app.getPath('userData'), 'notas.json'))) {
+    store.update({ postits: [] });
+  }
+  if (source.startsWith('backup:')) {
+    dialog.showMessageBox({
+      type: 'warning',
+      title: 'Post-it',
+      message: 'As notas foram recuperadas de um backup.',
+      detail: `O arquivo de notas estava danificado e foi restaurado a partir de ${source.slice(7)}. Uma cópia do arquivo danificado foi guardada na pasta de dados.`
+    });
+  }
+  syncAll();
   setInterval(tickSchedules, 15000);
   setTimeout(tickSchedules, 3000);
+  // backup diário e limpeza da lixeira também com o programa aberto por dias
+  setInterval(() => {
+    ns.dailyBackup();
+    if (ns.purgeTrash()) refreshCentral();
+  }, 60 * 60 * 1000);
+}
+
+function flush() {
+  ns.flush();
 }
 
 module.exports = {
   init,
+  flush,
   open,
   close,
   isOpen,
   create: (fromId) => create(fromId ? find(fromId) : null),
+  show,
   hide,
-  remove,
+  trash,
+  restore,
+  destroyForever,
+  emptyTrash,
   get,
   setText,
   update,
@@ -536,5 +778,10 @@ module.exports = {
   unpin,
   openSettings,
   closeSettings,
+  openCentral,
+  centralState,
+  exportNotes,
+  importNotes,
+  restoreBackup,
   reassertTop
 };

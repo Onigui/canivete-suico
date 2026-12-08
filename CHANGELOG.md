@@ -2,6 +2,17 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.2.3] - 2026-12-08
+
+- **Central de notas** (botão de quadradinhos na nota ou menu do ícone): todas as notas em abas **Na tela**, **Guardadas** e **Lixeira**, com busca.
+- Notas mais seguras: arquivo próprio gravado à prova de queda de energia, **backup automático diário** (30 dias), exportar e importar.
+- **✕ agora guarda de verdade:** a nota vai para a Central e não volta sozinha. O raio do sol cria uma nota nova.
+- **Excluir manda para a Lixeira**, com "Desfazer". A Lixeira guarda por 30 dias; apagar de vez só por lá.
+- **Fixar pelo endereço da aba:** escreva `youtube.com` para aparecer em qualquer página do site, ou o endereço completo para uma página só. Nas pastas, pelo caminho da pasta.
+- **Clique direito no texto:** sugestões de correção, adicionar ao dicionário e formatação (negrito, itálico, sublinhado, riscado, marca-texto, lista).
+- Corrigido: nota fixada continuava por cima quando outro programa cobria a janela dela.
+- Corrigido: nota piscava e pulava de lugar enquanto era arrastada.
+
 ## [0.2.2] - 2026-12-04
 
 - Post-it: notas fixadas agora aparecem **todas ao mesmo tempo**, cada uma na sua janela, em qualquer monitor.

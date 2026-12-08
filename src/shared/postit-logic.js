@@ -69,16 +69,129 @@ function isPickable(fg, ownPid) {
   return true;
 }
 
-/** A janela em primeiro plano corresponde à fixação da nota? */
-function matchesPin(pin, fg) {
-  if (!pin || !fg || fg.minimized) return false;
-  if (String(fg.process).toLowerCase() !== String(pin.process).toLowerCase()) return false;
-  if (pin.mode === 'title') {
-    const m = String(pin.match || '').trim().toLowerCase();
-    if (!m) return true;
-    return String(fg.title || '').toLowerCase().includes(m);
+const BROWSERS = new Set(['chrome', 'msedge', 'firefox', 'brave', 'opera', 'vivaldi', 'arc', 'zen', 'librewolf', 'waterfox', 'chromium', 'yandex']);
+
+/** Que tipo de janela é: navegador (tem endereço), pasta (tem caminho) ou programa comum. */
+function windowKind(w) {
+  if (!w) return 'app';
+  if (BROWSERS.has(String(w.process).toLowerCase())) return 'browser';
+  if (w.className === 'CabinetWClass') return 'folder';
+  return 'app';
+}
+
+/**
+ * Endereço digitado/lido da barra do navegador → { host, page }.
+ * "youtube.com/watch?v=1" → host "youtube.com", page "youtube.com/watch?v=1".
+ * Ignora http/https, "www." e o "#..." do fim; devolve null se não parecer um endereço.
+ */
+function parseUrl(raw) {
+  let s = String(raw || '').trim();
+  if (!s || /\s/.test(s)) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+    if (!/^(localhost|[\w-]+(\.[\w-]+)+|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]|$)/i.test(s)) return null;
+    s = 'https://' + s;
   }
-  return true;
+  try {
+    const u = new URL(s);
+    if (!['http:', 'https:', 'file:'].includes(u.protocol)) return null;
+    const host = u.host.toLowerCase().replace(/^www\./, '');
+    let pathName = u.pathname.replace(/\/+$/, '');
+    const page = (host + pathName + u.search).toLowerCase();
+    return { host, page };
+  } catch {
+    return null;
+  }
+}
+
+/** "file:///C:/Users/Gui/Downloads" → "C:\\Users\\Gui\\Downloads" */
+function fileUrlToPath(url) {
+  const s = String(url || '');
+  if (!/^file:\/\//i.test(s)) return '';
+  try {
+    let rest = decodeURIComponent(s.replace(/^file:\/\//i, ''));
+    if (/^\/[a-z]:/i.test(rest)) rest = rest.slice(1); // /C:/... → C:/...
+    else if (!/^[a-z]:/i.test(rest)) rest = '//' + rest; // file://servidor/pasta → \\servidor\pasta
+    return rest.replace(/\//g, '\\').replace(/\\+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+const normPath = (p) => String(p || '').replace(/[\\/]+$/, '').toLowerCase();
+
+/**
+ * Padrão de endereço escrito pelo usuário → forma comparável.
+ * "https://www.YouTube.com/" → "youtube.com"; "youtube.com/watch?v=1#t=3" → "youtube.com/watch?v=1".
+ */
+function normalizeAddress(raw) {
+  let s = String(raw || '').trim().toLowerCase();
+  if (!s) return '';
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^www\./, '').replace(/#.*$/, '').replace(/\/+$/, '');
+  return s.replace(/\/+(?=[?])/, ''); // "youtube.com/?x" → "youtube.com?x"
+}
+
+/** Endereço da aba bate com o que o usuário escreveu? Só o site = qualquer página dele; endereço completo = só ele. */
+function addressMatches(pattern, url) {
+  const p = normalizeAddress(pattern);
+  const u = parseUrl(url);
+  if (!p || !u) return false;
+  if (!/[/?]/.test(p)) return u.host === p || u.host.endsWith('.' + p); // só o site (inclui m.youtube.com etc.)
+  if (u.page === p) return true;
+  // começa igual e continua com outro trecho do mesmo endereço (ex.: &t=30s no fim do vídeo)
+  return u.page.startsWith(p) && '/?&'.includes(u.page.charAt(p.length));
+}
+
+/** Pasta da aba bate com o caminho escrito? (só aquela pasta) */
+function folderMatches(pattern, folder) {
+  const p = normPath(pattern);
+  return !!p && !!folder && normPath(folder) === p;
+}
+
+/** Fallback quando o endereço não pôde ser lido: compara pelo título. */
+function titleHas(w, match) {
+  const m = String(match || '').trim().toLowerCase();
+  return !!m && String(w.title || '').toLowerCase().includes(m);
+}
+
+/**
+ * A janela corresponde à fixação da nota?
+ * Modos: program (qualquer janela do programa), title (título da janela contém),
+ * address (endereço da aba do navegador, ou caminho da pasta no Explorador).
+ */
+function matchesPin(pin, w) {
+  if (!pin || !w || w.minimized) return false;
+  if (String(w.process).toLowerCase() !== String(pin.process).toLowerCase()) return false;
+  switch (pin.mode) {
+    case 'title': {
+      const m = String(pin.match || '').trim();
+      return !m || titleHas(w, m);
+    }
+    case 'address':
+      if (windowKind(w) === 'folder') return folderMatches(pin.address, w.folder);
+      return addressMatches(pin.address, w.url);
+    default:
+      return true;
+  }
+}
+
+/** Monta a fixação a partir da janela escolhida. O padrão continua sendo o programa inteiro. */
+function buildPin(w, noteWidth) {
+  const kind = windowKind(w);
+  const u = kind === 'browser' ? parseUrl(w.url) : null;
+  const folder = kind === 'folder' ? w.folder || '' : '';
+  const store = w.process === 'applicationframehost';
+  return {
+    process: w.process,
+    kind,
+    mode: store ? 'title' : 'program',
+    match: store ? w.title : suggestTitleMatch(w.title),
+    sampleTitle: w.title,
+    // sugestão para o modo "Pelo endereço": o site (ou a pasta); a página completa fica guardada para um clique
+    address: u ? u.host : folder,
+    capturedPage: u ? u.page : '',
+    offsetX: Math.max(8, w.bounds.width - noteWidth - 24),
+    offsetY: 56
+  };
 }
 
 /**
@@ -100,6 +213,25 @@ function chooseTarget(pin, windows, foreground, lastHwnd) {
     if (last) return last;
   }
   return candidates[0];
+}
+
+/**
+ * A nota fixada está coberta por outra janela que ficou na frente da janela dela?
+ * `windows` vem em ordem de empilhamento (a primeira é a mais à frente).
+ * Janelas "sempre por cima" e camadas transparentes não contam.
+ */
+function isCovered(noteRect, target, windows) {
+  if (!noteRect || !target || !Array.isArray(windows)) return false;
+  const idx = windows.findIndex((w) => w.hwnd === target.hwnd);
+  if (idx <= 0) return false;
+  for (let i = 0; i < idx; i++) {
+    const w = windows[i];
+    if (w.minimized || w.topmost || w.clickThrough || !w.bounds) continue;
+    const ix = Math.min(noteRect.x + noteRect.width, w.bounds.x + w.bounds.width) - Math.max(noteRect.x, w.bounds.x);
+    const iy = Math.min(noteRect.y + noteRect.height, w.bounds.y + w.bounds.height) - Math.max(noteRect.y, w.bounds.y);
+    if (ix > 12 && iy > 12) return true; // encostar na borda não conta
+  }
+  return false;
 }
 
 /* ---------------- Lembrete por horário ---------------- */
@@ -159,4 +291,4 @@ function isDue(schedule, now = new Date()) {
   return !fired || fired < occ;
 }
 
-module.exports = { friendlyProcess, suggestTitleMatch, isPickable, matchesPin, chooseTarget, lastOccurrence, nextOccurrence, isDue, parseTime };
+module.exports = { friendlyProcess, suggestTitleMatch, isPickable, matchesPin, chooseTarget, windowKind, parseUrl, fileUrlToPath, buildPin, normalizeAddress, addressMatches, isCovered, lastOccurrence, nextOccurrence, isDue, parseTime };

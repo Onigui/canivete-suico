@@ -65,17 +65,20 @@ body { padding: 5px; font-family: 'Segoe UI', system-ui, sans-serif; }
 #text {
   flex: 1;
   width: 100%;
-  border: none;
+  overflow-y: auto;
   outline: none;
-  resize: none;
-  background: transparent;
   color: var(--ink);
   padding: 8px 12px 14px;
   font-family: 'Segoe Print', 'Segoe UI', sans-serif;
   font-size: 16px;
   line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
 }
-#text::placeholder { color: var(--ink); opacity: 0.4; }
+#text:empty::before { content: attr(data-placeholder); opacity: 0.4; pointer-events: none; }
+#text ul, #text ol { padding-left: 1.3em; }
+#text mark { background: #ffe14d; color: inherit; border-radius: 2px; }
 #text::-webkit-scrollbar { width: 6px; }
 #text::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 3px; }
 

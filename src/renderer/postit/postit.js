@@ -20,7 +20,10 @@ function render() {
   document.body.style.opacity = note.opacity;
   text.style.fontFamily = `'${note.font}', 'Segoe UI', sans-serif`;
   text.style.fontSize = note.fontSize + 'px';
-  if (document.activeElement !== text && text.value !== note.text) text.value = note.text;
+  if (document.activeElement !== text) {
+    const html = RichText.sanitize(note.html != null ? note.html : RichText.fromPlain(note.text));
+    if (text.innerHTML !== html) text.innerHTML = html;
+  }
 
   $('pin').classList.toggle('on', !!note.pin);
   $('pin').title = note.pin ? `Fixada em ${note.pinLabel} (clique para desafixar)` : 'Fixar num programa, janela, site ou arquivo';
@@ -37,21 +40,72 @@ function render() {
 }
 
 let saveTimer = null;
+function content() {
+  // "texto puro" serve para a busca e a prévia na Central; o HTML guarda a formatação
+  if (text.innerHTML === '<br>') text.innerHTML = '';
+  return { html: RichText.sanitize(text.innerHTML), text: text.innerText.replace(/\n$/, '') };
+}
+function saveNow() {
+  clearTimeout(saveTimer);
+  return api.invoke('postit:set-text', id, content());
+}
 text.addEventListener('input', () => {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => api.invoke('postit:set-text', id, text.value), 350);
+  saveTimer = setTimeout(saveNow, 350);
 });
-text.addEventListener('blur', () => {
-  clearTimeout(saveTimer);
-  api.invoke('postit:set-text', id, text.value);
+text.addEventListener('blur', saveNow);
+// colar sempre como texto puro (sem trazer estilos/imagens de sites)
+text.addEventListener('paste', (e) => {
+  e.preventDefault();
+  const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, t);
+});
+
+/* ---------- formatação (clique direito ou atalhos) ---------- */
+function format(cmd) {
+  text.focus();
+  switch (cmd) {
+    case 'bold':
+    case 'italic':
+    case 'underline':
+    case 'strikeThrough':
+      document.execCommand(cmd);
+      break;
+    case 'highlight': {
+      document.execCommand('styleWithCSS', false, true);
+      const cur = String(document.queryCommandValue('backColor') || '').replace(/\s/g, '');
+      const on = cur === 'rgb(255,225,77)';
+      document.execCommand('hiliteColor', false, on ? 'transparent' : '#ffe14d');
+      document.execCommand('styleWithCSS', false, false);
+      break;
+    }
+    case 'list':
+      document.execCommand('insertUnorderedList');
+      break;
+    case 'clear':
+      document.execCommand('removeFormat');
+      document.execCommand('hiliteColor', false, 'transparent');
+      break;
+  }
+  saveNow();
+}
+api.on('postit:format', format);
+text.addEventListener('keydown', (e) => {
+  if (!e.ctrlKey || !e.shiftKey) return;
+  const k = e.key.toLowerCase();
+  const map = { h: 'highlight', x: 'strikeThrough', l: 'list' };
+  if (map[k]) {
+    e.preventDefault();
+    format(map[k]);
+  }
 });
 
 $('add').addEventListener('click', () => api.invoke('postit:new', id));
 $('gear').addEventListener('click', () => api.invoke('postit:open-settings', id));
 $('close').addEventListener('click', () => {
-  clearTimeout(saveTimer);
-  api.invoke('postit:set-text', id, text.value).then(() => api.invoke('postit:hide', id));
+  saveNow().then(() => api.invoke('postit:hide', id));
 });
+$('central').addEventListener('click', () => api.invoke('postit:open-central'));
 $('pin').addEventListener('click', () => {
   if (note && note.pin) api.invoke('postit:unpin', id);
   else api.invoke('postit:start-pick', id);

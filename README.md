@@ -21,12 +21,17 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 
 ### Ferramenta: Post-it 📝
 
-- Clique no **Post-it** do sol: mostra as notas guardadas (ou cria a primeira).
-- **+** cria outra nota com o mesmo visual. **✕** guarda a nota, sem apagar.
+- Clique no **Post-it** do sol para criar uma nota nova.
+- **+** cria outra nota com o mesmo visual. **✕** guarda a nota na Central (ela não volta sozinha).
 - Arraste pelo topo para mover; o canto inferior direito muda o tamanho.
-- **📌 Fixar:** clique no alfinete e depois na janela desejada. A nota aparece enquanto aquela janela estiver aberta (em qualquer monitor), acompanha a janela quando ela se move e some só quando ela é minimizada ou fechada. Nas configurações dá para restringir a um **site**, **arquivo** ou **conversa** pelo título da janela.
-- **⏰ Lembrete:** nas configurações, escolha o horário (uma vez, todo dia ou dias úteis). A nota fica guardada e pula na tela na hora marcada.
-- ⚙️ **Configurações:** cor, tipo e tamanho da letra, transparência, tamanho, "usar como padrão" e excluir.
+- **Clique direito no texto:** correção ortográfica e formatação. Atalhos: Ctrl+B negrito, Ctrl+I itálico, Ctrl+U sublinhado, Ctrl+Shift+X riscado, Ctrl+Shift+H marca-texto, Ctrl+Shift+L lista.
+- **📌 Fixar:** clique no alfinete e depois na janela desejada. A nota aparece enquanto aquela janela estiver aberta e à frente, acompanha a janela e some quando ela é minimizada, fechada ou coberta por outra. Nas configurações há três formas:
+  - **Qualquer janela do programa** (padrão);
+  - **Pelo nome da janela** (título contém um texto);
+  - **Pelo endereço da aba:** `youtube.com` = qualquer página do site; endereço completo = só aquela página. Em pastas, pelo caminho.
+- **⏰ Lembrete:** a nota fica guardada e pula na tela no horário marcado (uma vez, todo dia ou dias úteis).
+- **Central de notas** (botão de quadradinhos na nota ou menu do ícone): abas Na tela, Guardadas e Lixeira, busca, backups, exportar e importar.
+- **Segurança:** as notas ficam em `notas.json` na pasta de dados do programa, gravadas de forma atômica, com backup diário dos últimos 30 dias. Excluir manda para a Lixeira (30 dias).
 
 #### Como o tamanho real é garantido
 

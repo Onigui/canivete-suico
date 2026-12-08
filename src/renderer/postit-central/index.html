@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Post-it — Central de notas</title>
+  <link rel="stylesheet" href="central.css" />
+</head>
+<body>
+  <header>
+    <h1>📝 Central de notas</h1>
+    <input id="search" type="search" placeholder="Buscar nas notas…" />
+    <button id="new" class="primary">+ Nova nota</button>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="screen" class="on">Na tela <span class="count" id="c-screen">0</span></button>
+    <button data-tab="stored">Guardadas <span class="count" id="c-stored">0</span></button>
+    <button data-tab="trash">Lixeira <span class="count" id="c-trash">0</span></button>
+    <div class="spacer"></div>
+    <button id="emptyTrash" class="danger-link" hidden>Esvaziar lixeira</button>
+  </nav>
+
+  <main>
+    <p class="tab-hint" id="tabHint"></p>
+    <div id="grid"></div>
+    <div id="empty" hidden></div>
+  </main>
+
+  <footer>
+    <span id="safety">🔒 Salvas automaticamente</span>
+    <div class="actions">
+      <button id="backupsBtn">Backups</button>
+      <button id="exportBtn">Exportar</button>
+      <button id="importBtn">Importar</button>
+    </div>
+  </footer>
+
+  <div id="toast" hidden>
+    <span id="toastText"></span>
+    <button id="toastAction"></button>
+  </div>
+
+  <div id="backups" class="modal" hidden>
+    <div class="box">
+      <h2>Backups automáticos</h2>
+      <p class="muted">Uma cópia de todas as notas é guardada por dia, mantendo os últimos 30 dias. Ao restaurar, o estado atual também vira um backup, então nada se perde.</p>
+      <ul id="backupList"></ul>
+      <div class="box-actions"><button id="closeBackups">Fechar</button></div>
+    </div>
+  </div>
+
+  <script src="central.js"></script>
+</body>
+</html>

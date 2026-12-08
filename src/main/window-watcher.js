@@ -10,16 +10,20 @@
 const { spawn } = require('child_process');
 const { EventEmitter } = require('events');
 const { screen } = require('electron');
+const P = require('../shared/postit-logic');
 
 // Atenção: sem crases (`) dentro deste script, porque ele está numa template string do JS.
 const PS_SCRIPT = `
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -TypeDefinition @"
+Add-Type -ReferencedAssemblies UIAutomationClient, UIAutomationTypes -TypeDefinition @"
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Automation;
 public static class CvW {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   public delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -38,6 +42,64 @@ public static class CvW {
   [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] static extern int DwmGetInt(IntPtr h, int a, out int v, int size);
 
   static Dictionary<uint, string> names = new Dictionary<uint, string>();
+  // endereço/pasta por janela, relido só quando o título muda (troca de aba, navegação)
+  static Dictionary<long, string> locTitle = new Dictionary<long, string>();
+  static Dictionary<long, string> locValue = new Dictionary<long, string>();
+  static HashSet<string> browsers = new HashSet<string>(new string[] {
+    "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "zen", "librewolf", "waterfox", "chromium", "yandex" });
+
+  // Endereço da aba ativa: lê a barra de endereço pela acessibilidade do Windows (UI Automation).
+  static string BrowserUrl(IntPtr h) {
+    try {
+      Task<string> t = Task.Run(delegate () {
+        AutomationElement root = AutomationElement.FromHandle(h);
+        Condition c = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
+        AutomationElement e = root.FindFirst(TreeScope.Descendants, c);
+        if (e == null) return "";
+        object p;
+        if (e.TryGetCurrentPattern(ValuePattern.Pattern, out p)) return ((ValuePattern)p).Current.Value ?? "";
+        return "";
+      });
+      return t.Wait(800) ? t.Result : "";
+    } catch { return ""; }
+  }
+
+  // Pasta da aba ativa do Explorador de Arquivos (cada aba aparece em Shell.Application.Windows).
+  static string ExplorerUrl(IntPtr h, string title) {
+    try {
+      Type st = Type.GetTypeFromProgID("Shell.Application");
+      object shell = Activator.CreateInstance(st);
+      object wins = st.InvokeMember("Windows", BindingFlags.InvokeMethod, null, shell, null);
+      Type wt = wins.GetType();
+      int count = (int)wt.InvokeMember("Count", BindingFlags.GetProperty, null, wins, null);
+      string fallback = "";
+      for (int i = 0; i < count; i++) {
+        object w = wt.InvokeMember("Item", BindingFlags.InvokeMethod, null, wins, new object[] { i });
+        if (w == null) continue;
+        Type it = w.GetType();
+        long hw = Convert.ToInt64(it.InvokeMember("HWND", BindingFlags.GetProperty, null, w, null));
+        if (hw != h.ToInt64()) continue;
+        string name = Convert.ToString(it.InvokeMember("LocationName", BindingFlags.GetProperty, null, w, null));
+        string url = Convert.ToString(it.InvokeMember("LocationURL", BindingFlags.GetProperty, null, w, null));
+        if (!String.IsNullOrEmpty(name) && title.StartsWith(name)) return url; // aba ativa = a do título
+        if (fallback.Length == 0) fallback = url;
+      }
+      return fallback;
+    } catch { return ""; }
+  }
+
+  static string Location(IntPtr h, string proc, string cls, string title) {
+    bool isBrowser = browsers.Contains(proc.ToLower());
+    bool isFolder = cls == "CabinetWClass";
+    if (!isBrowser && !isFolder) return "";
+    long k = h.ToInt64();
+    string old;
+    if (locTitle.TryGetValue(k, out old) && old == title) return locValue[k];
+    string v = isBrowser ? BrowserUrl(h) : ExplorerUrl(h, title);
+    locTitle[k] = title;
+    locValue[k] = v;
+    return v;
+  }
 
   static string Name(uint pid) {
     string n;
@@ -58,8 +120,10 @@ public static class CvW {
     RECT r;
     if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
     string title = t.ToString().Replace("\\r", " ").Replace("\\n", " ");
-    return h.ToInt64() + "|" + pid + "|" + Name(pid) + "|" + c + "|" + (IsIconic(h) ? 1 : 0) + "|" +
-      r.L + "|" + r.T + "|" + r.R + "|" + r.B + "|" + title;
+    string name = Name(pid);
+    string loc = Location(h, name, c.ToString(), title).Replace("|", "%7C").Replace("\\r", "").Replace("\\n", "");
+    return h.ToInt64() + "|" + pid + "|" + name + "|" + c + "|" + (IsIconic(h) ? 1 : 0) + "|" + GetWindowLong(h, -20) + "|" +
+      r.L + "|" + r.T + "|" + r.R + "|" + r.B + "|" + loc + "|" + title;
   }
 
   public static string Snapshot() {
@@ -176,9 +240,12 @@ class WindowWatcher extends EventEmitter {
   /** Converte a linha do PowerShell; posição física → DIPs do Electron. */
   static parseLine(line) {
     const parts = line.split('|');
-    if (parts.length < 10) return null;
-    const [hwnd, pid, processName, className, min, l, t, r, b] = parts;
-    const title = parts.slice(9).join('|');
+    if (parts.length < 12) return null;
+    const [hwnd, pid, processName, className, min, exRaw, l, t, r, b, locRaw] = parts;
+    const title = parts.slice(11).join('|');
+    const ex = parseInt(exRaw, 10) || 0;
+    const loc = (locRaw || '').replace(/%7C/g, '|');
+    const isFolder = className === 'CabinetWClass';
     const phys = { x: +l, y: +t, width: +r - +l, height: +b - +t };
     let bounds = phys;
     try {
@@ -192,7 +259,11 @@ class WindowWatcher extends EventEmitter {
       process: (processName || '').toLowerCase(),
       className,
       minimized: min === '1',
+      topmost: (ex & 0x8) !== 0, // "sempre por cima" (não conta como cobrindo a janela da nota)
+      clickThrough: (ex & 0x20) !== 0, // camada transparente (sobreposições de jogos, gravadores...)
       title,
+      url: isFolder ? '' : loc, // endereço da aba ativa (navegadores)
+      folder: isFolder ? P.fileUrlToPath(loc) : '', // pasta da aba ativa (Explorador)
       bounds
     };
   }
