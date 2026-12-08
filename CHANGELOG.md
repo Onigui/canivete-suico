@@ -2,6 +2,11 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.2.4] - 2026-12-08
+
+- Marca-texto com **6 cores** (clique direito → Marca-texto). O atalho Ctrl+Shift+H usa a última cor escolhida e nunca uma cor que some na cor da nota.
+- Fechar uma nota **vazia e sem nenhuma mudança** agora apaga ela de vez, em vez de encher a Central de notas vazias. Notas com algo escrito ou configurado continuam sendo guardadas.
+
 ## [0.2.3] - 2026-12-08
 
 - **Central de notas** (botão de quadradinhos na nota ou menu do ícone): todas as notas em abas **Na tela**, **Guardadas** e **Lixeira**, com busca.

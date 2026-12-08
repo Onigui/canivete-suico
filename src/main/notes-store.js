@@ -235,6 +235,15 @@ function destroy(id) {
   return true;
 }
 
+/** Descarta uma nota vazia que nunca foi usada (não vai nem para a Lixeira: não há nada a perder). */
+function discard(id) {
+  const i = notes.findIndex((n) => n.id === id);
+  if (i < 0) return false;
+  notes.splice(i, 1);
+  flush();
+  return true;
+}
+
 function emptyTrash() {
   const before = notes.length;
   notes = notes.filter((n) => n.status !== 'trash');
@@ -290,6 +299,7 @@ module.exports = {
   moveToTrash,
   restoreFromTrash,
   destroy,
+  discard,
   emptyTrash,
   restoreBackup,
   exportTo,

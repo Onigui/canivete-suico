@@ -234,6 +234,37 @@ function isCovered(noteRect, target, windows) {
   return false;
 }
 
+/* ---------------- Marca-texto ---------------- */
+
+const HIGHLIGHTS = [
+  { id: 'amarelo', label: 'Amarelo', color: '#ffe14d' },
+  { id: 'verde', label: 'Verde', color: '#8ef06b' },
+  { id: 'azul', label: 'Azul', color: '#7cc8ff' },
+  { id: 'rosa', label: 'Rosa', color: '#ff8fc8' },
+  { id: 'laranja', label: 'Laranja', color: '#ffa94d' },
+  { id: 'lilas', label: 'Lilás', color: '#c4a1ff' }
+];
+
+function rgb(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Distância entre duas cores (0 = iguais). */
+function colorDistance(a, b) {
+  const [r1, g1, b1] = rgb(a);
+  const [r2, g2, b2] = rgb(b);
+  return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
+}
+
+/** Cor do marca-texto que aparece bem sobre a cor da nota (evita amarelo em nota amarela). */
+function pickHighlight(noteColor, preferred) {
+  const ok = (c) => colorDistance(c, noteColor) > 110;
+  if (preferred && ok(preferred)) return preferred;
+  const best = HIGHLIGHTS.find((h) => ok(h.color));
+  return best ? best.color : HIGHLIGHTS[1].color;
+}
+
 /* ---------------- Lembrete por horário ---------------- */
 
 function parseTime(hhmm) {
@@ -291,4 +322,4 @@ function isDue(schedule, now = new Date()) {
   return !fired || fired < occ;
 }
 
-module.exports = { friendlyProcess, suggestTitleMatch, isPickable, matchesPin, chooseTarget, windowKind, parseUrl, fileUrlToPath, buildPin, normalizeAddress, addressMatches, isCovered, lastOccurrence, nextOccurrence, isDue, parseTime };
+module.exports = { HIGHLIGHTS, colorDistance, pickHighlight, friendlyProcess, suggestTitleMatch, isPickable, matchesPin, chooseTarget, windowKind, parseUrl, fileUrlToPath, buildPin, normalizeAddress, addressMatches, isCovered, lastOccurrence, nextOccurrence, isDue, parseTime };

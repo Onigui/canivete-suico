@@ -203,6 +203,7 @@ function noteView(note) {
     ...note,
     picking: picking.has(note.id),
     pinLabel: pinLabel(note.pin),
+    highlightAuto: P.pickHighlight(note.color, note.lastHighlight),
     nextAt: next ? next.toISOString() : null
   };
 }
@@ -300,10 +301,30 @@ function show(id) {
   changed(n, { touch: false });
 }
 
-/** ✕: guarda na Central (sai da tela e não volta sozinha). */
+/** Nota que nunca foi usada: nada escrito e nenhuma configuração mudada. */
+function isUntouched(n) {
+  return !String(n.text || '').trim() && !n.customized && !n.pin && !n.schedule;
+}
+
+/** Apaga de vez uma nota vazia e nunca usada (fechar não deve encher a Central de notas vazias). */
+function discardIfUntouched(n) {
+  if (!isUntouched(n)) return false;
+  cancelPick(n.id);
+  watcher.release('pin:' + n.id);
+  targets.delete(n.id);
+  const win = windows.get(n.id);
+  if (alive(win)) win.destroy();
+  ns.discard(n.id);
+  if (settingsNoteId === n.id) closeSettings();
+  refreshCentral();
+  return true;
+}
+
+/** ✕: guarda na Central (sai da tela e não volta sozinha). Nota vazia e nunca usada é descartada. */
 function hide(id) {
   const n = find(id);
   if (!n || n.status === 'trash') return;
+  if (discardIfUntouched(n)) return;
   n.status = 'stored';
   cancelPick(id);
   sync(n);
@@ -313,7 +334,10 @@ function hide(id) {
 }
 
 function close() {
-  for (const n of notes()) if (n.status === 'screen') n.status = 'stored';
+  for (const n of [...notes()]) {
+    if (n.status !== 'screen') continue;
+    if (!discardIfUntouched(n)) n.status = 'stored';
+  }
   syncAll();
   changed(null);
 }
@@ -369,9 +393,34 @@ function setText(id, content) {
 }
 
 /** Clique direito: correção ortográfica + editar + formatar. */
+/** Quadradinho colorido para os itens do menu (ícone de 14×14 gerado na hora). */
+const swatchCache = new Map();
+function swatch(hex) {
+  if (swatchCache.has(hex)) return swatchCache.get(hex);
+  const { nativeImage } = require('electron');
+  const size = 14;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const buf = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const border = x === 0 || y === 0 || x === size - 1 || y === size - 1;
+      buf[i] = border ? 60 : b; // BGRA
+      buf[i + 1] = border ? 60 : g;
+      buf[i + 2] = border ? 60 : r;
+      buf[i + 3] = 255;
+    }
+  }
+  const img = nativeImage.createFromBitmap(buf, { width: size, height: size });
+  swatchCache.set(hex, img);
+  return img;
+}
+
 function contextMenu(win, params) {
   const { Menu } = require('electron');
   const wc = win.webContents;
+  const noteId = [...windows.entries()].find(([, w]) => w === win)?.[0];
+  const note = () => find(noteId) || { color: '#fff59d' };
   const items = [];
   if (params.misspelledWord) {
     const sugs = (params.dictionarySuggestions || []).slice(0, 6);
@@ -397,7 +446,21 @@ function contextMenu(win, params) {
       { label: 'Itálico', accelerator: 'Ctrl+I', registerAccelerator: false, enabled: has, click: fmt('italic') },
       { label: 'Sublinhado', accelerator: 'Ctrl+U', registerAccelerator: false, enabled: has, click: fmt('underline') },
       { label: 'Riscado', accelerator: 'Ctrl+Shift+X', registerAccelerator: false, enabled: has, click: fmt('strikeThrough') },
-      { label: 'Marca-texto', accelerator: 'Ctrl+Shift+H', registerAccelerator: false, enabled: has, click: fmt('highlight') },
+      {
+        label: 'Marca-texto',
+        enabled: has,
+        submenu: [
+          ...P.HIGHLIGHTS.map((h) => ({
+            label: h.label,
+            icon: swatch(h.color),
+            accelerator: P.pickHighlight(note().color, note().lastHighlight) === h.color ? 'Ctrl+Shift+H' : undefined,
+            registerAccelerator: false,
+            click: () => wc.send('postit:format', 'highlight', h.color)
+          })),
+          { type: 'separator' },
+          { label: 'Remover marca-texto', click: fmt('unhighlight') }
+        ]
+      },
       { label: 'Lista', accelerator: 'Ctrl+Shift+L', registerAccelerator: false, click: fmt('list') },
       { type: 'separator' },
       { label: 'Limpar formatação', enabled: has, click: fmt('clear') }
@@ -410,9 +473,13 @@ function contextMenu(win, params) {
 
 const PIN_MODES = ['program', 'title', 'address'];
 
+// campos que contam como "configuração mudada" (a nota deixa de ser descartável ao fechar)
+const CUSTOM_FIELDS = ['color', 'fontSize', 'font', 'opacity', 'width', 'height', 'pinMode', 'pinMatch', 'pinAddress', 'schedule', 'saveAsDefault'];
+
 function update(id, patch) {
   const n = find(id);
   if (!n) return null;
+  if (CUSTOM_FIELDS.some((k) => k in patch)) n.customized = true;
   if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) n.color = patch.color;
   if (typeof patch.fontSize === 'number') n.fontSize = Math.min(48, Math.max(10, Math.round(patch.fontSize)));
   if (['Segoe Print', 'Segoe UI', 'Consolas', 'Comic Sans MS', 'Georgia'].includes(patch.font)) n.font = patch.font;
@@ -436,6 +503,9 @@ function update(id, patch) {
       n.schedule = { time: s.time, repeat: s.repeat, date: s.repeat === 'once' ? s.date || null : null, lastFired: new Date().toISOString() };
       n.status = 'stored'; // fica guardada até o horário
     }
+  }
+  if (typeof patch.lastHighlight === 'string' && P.HIGHLIGHTS.some((h) => h.color === patch.lastHighlight)) {
+    n.lastHighlight = patch.lastHighlight;
   }
   if (patch.saveAsDefault) {
     store.update({ postitDefaults: { color: n.color, width: n.width, height: n.height, fontSize: n.fontSize, font: n.font, opacity: n.opacity } });
@@ -492,7 +562,10 @@ function resizeEnd() {
   resizeMove();
   const n = find(resize.id);
   resize = null;
-  if (n) changed(n, { touch: false });
+  if (n) {
+    n.customized = true;
+    changed(n, { touch: false });
+  }
 }
 
 /* ---------------- fixar em programa / site / pasta ---------------- */

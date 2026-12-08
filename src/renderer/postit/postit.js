@@ -62,7 +62,7 @@ text.addEventListener('paste', (e) => {
 });
 
 /* ---------- formatação (clique direito ou atalhos) ---------- */
-function format(cmd) {
+function format(cmd, arg) {
   text.focus();
   switch (cmd) {
     case 'bold':
@@ -72,13 +72,29 @@ function format(cmd) {
       document.execCommand(cmd);
       break;
     case 'highlight': {
+      // cor escolhida no menu; pelo atalho, a última usada (ou uma que contraste com a nota)
+      const color = arg || note.highlightAuto || '#8ef06b';
       document.execCommand('styleWithCSS', false, true);
-      const cur = String(document.queryCommandValue('backColor') || '').replace(/\s/g, '');
-      const on = cur === 'rgb(255,225,77)';
-      document.execCommand('hiliteColor', false, on ? 'transparent' : '#ffe14d');
+      if (!arg) {
+        // atalho repetido na mesma cor = tira o marca-texto
+        const cur = String(document.queryCommandValue('backColor') || '').replace(/\s/g, '');
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+        if (cur === `rgb(${r},${g},${b})`) {
+          document.execCommand('hiliteColor', false, 'transparent');
+          document.execCommand('styleWithCSS', false, false);
+          break;
+        }
+      }
+      document.execCommand('hiliteColor', false, color);
       document.execCommand('styleWithCSS', false, false);
+      if (arg) api.invoke('postit:update', id, { lastHighlight: arg });
       break;
     }
+    case 'unhighlight':
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand('hiliteColor', false, 'transparent');
+      document.execCommand('styleWithCSS', false, false);
+      break;
     case 'list':
       document.execCommand('insertUnorderedList');
       break;

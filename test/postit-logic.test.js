@@ -160,3 +160,11 @@ test('nota se esconde quando outra janela cobre a janela dela', () => {
   assert.ok(!P.isCovered(note, chrome, [{ ...word, topmost: true }, chrome]), 'sempre-por-cima não conta');
   assert.ok(!P.isCovered(note, chrome, [{ ...word, clickThrough: true }, chrome]), 'camada transparente não conta');
 });
+
+test('marca-texto: nunca usa uma cor que some na cor da nota', () => {
+  assert.strictEqual(P.HIGHLIGHTS.length, 6);
+  const amarela = '#fff59d';
+  assert.notStrictEqual(P.pickHighlight(amarela, '#ffe14d'), '#ffe14d', 'amarelo na nota amarela é trocado');
+  assert.ok(P.colorDistance(P.pickHighlight(amarela), amarela) > 110);
+  assert.strictEqual(P.pickHighlight('#37474f', '#ffe14d'), '#ffe14d', 'amarelo na nota grafite pode');
+});

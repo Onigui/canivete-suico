@@ -52,11 +52,28 @@ app.whenReady().then(async () => {
   assert(JSON.stringify(before) === JSON.stringify(launcher.getBounds()), 'abrir o sol não muda tamanho nem posição da janela');
   await shot(launcher, '1-sol');
 
+  /* ---------- nota vazia e nunca usada: fechar apaga de vez ---------- */
+  await invoke('tools:open', 'postit');
+  await wait(1300);
+  const vazia = ns.all()[0].id;
+  await invoke('postit:hide', vazia);
+  await wait(300);
+  assert(ns.all().length === 0, 'fechar nota vazia sem mudanças apaga (não vai para a Central nem para a Lixeira)');
+  await invoke('tools:open', 'postit');
+  await wait(1300);
+  const colorida = ns.all()[0].id;
+  invoke('postit:update', colorida, { color: '#f8bbd0' });
+  await invoke('postit:hide', colorida);
+  await wait(300);
+  assert(ns.find(colorida) && ns.find(colorida).status === 'stored', 'nota vazia mas com cor mudada é guardada');
+  ns.discard(colorida);
+
   /* ---------- criar, ✕ guardar de verdade ---------- */
   await invoke('tools:open', 'postit');
   await wait(1300);
   assert(ns.all().length === 1, 'raio do sol cria uma nota');
   const id1 = ns.all()[0].id;
+  invoke('postit:set-text', id1, { text: 'lembrar da reunião', html: 'lembrar da reunião' });
   await invoke('postit:hide', id1);
   await wait(300);
   assert(N(id1).status === 'stored' && !visible(id1), '✕ guarda a nota na Central');
@@ -85,6 +102,7 @@ app.whenReady().then(async () => {
   await wait(700);
   assert(/<b>Comprar<\/b>/.test(N(id2).html || ''), 'negrito salvo na nota');
   assert(/background-color/.test(N(id2).html || ''), 'marca-texto salvo na nota');
+  assert(!/rgb\(255, 225, 77\)/.test(N(id2).html || ''), 'marca-texto pelo atalho não usa amarelo em nota amarela');
   assert(N(id2).text === 'Comprar pão e leite', 'texto puro salvo para busca');
   await w2.webContents.executeJavaScript(`
     const dt = new DataTransfer(); dt.setData('text/html', '<img src=x onerror=alert(1)><b>oi</b>'); dt.setData('text/plain', ' oi');
