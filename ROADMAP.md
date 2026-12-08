@@ -22,7 +22,7 @@
 |---|---|---|---|
 | 0 | 0.1.0 | **Régua em tamanho real** + ícone flutuante + atualização automática | ✅ Aprovada |
 | 1 | 0.2.0 | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário; Central de notas, lixeira, backups e fixar pelo endereço | ✅ Aprovada (0.2.4) |
-| 2 | 0.3.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço) | 🧪 Em teste (0.3.0) |
+| 2 | 0.3.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço); vigia sites em segundo plano | 🧪 Em teste (0.3.1) |
 | 3 | 0.4.0 | **Gravador de passo a passo**: gera sozinho um guia com prints numerados de cada clique | ⏳ Aguardando OK |
 | 4 | 0.5.0 | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela para comparar antes de comprar | ⏳ Aguardando OK |
 | 5 | 0.6.0 | **Gabarito de bancada**: identifica parafuso, broca, pilha, aro de anel, bitola de fio e moeda encostando na tela | ⏳ Aguardando OK |

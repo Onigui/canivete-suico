@@ -63,9 +63,29 @@
 
     <section>
       <h2>Área</h2>
-      <label class="radio"><input type="checkbox" id="follow" /> <span id="followLabel">Acompanhar a janela</span></label>
-      <p class="hint" id="followHint"></p>
-      <button id="reselect" class="primary wide">Marcar outra área</button>
+      <div id="pageBlock" hidden>
+        <label class="radio"><input type="checkbox" id="pageMode" /> <span>Vigiar a página <b>em segundo plano</b></span></label>
+        <p class="hint" id="pageHint"></p>
+        <div class="row" id="reloadRow">
+          <label for="reload">Recarregar a página a cada</label>
+          <select id="reload">
+            <option value="0">Nunca (o site se atualiza sozinho)</option>
+            <option value="1">1 minuto</option>
+            <option value="5">5 minutos</option>
+            <option value="15">15 minutos</option>
+            <option value="30">30 minutos</option>
+            <option value="60">1 hora</option>
+          </select>
+        </div>
+        <button id="viewPage" class="primary wide">👁 Ver a página / marcar outra área</button>
+      </div>
+      <div id="screenBlock">
+        <label class="radio"><input type="checkbox" id="follow" /> <span id="followLabel">Acompanhar a janela</span></label>
+        <p class="hint" id="followHint"></p>
+        <label class="radio" id="keepRow"><input type="checkbox" id="keepAlive" /> Se a janela for minimizada, mandar para trás e continuar vigiando</label>
+        <p class="hint" id="captureHint"></p>
+        <button id="reselect" class="primary wide">Marcar outra área</button>
+      </div>
     </section>
 
     <details>
@@ -74,6 +94,8 @@
         <li>Clique na <b>Sentinela</b> do sol e arraste sobre a área que quer vigiar, ou clique numa janela para vigiar ela inteira.</li>
         <li>Enquanto vigia, a moldura fica amarela. Quando acontece o que você pediu, ela fica vermelha, toca um som e aparece uma notificação.</li>
         <li>Arraste pela etiqueta para mover a área. <b>❚❚</b> pausa e <b>▶</b> continua com uma nova referência.</li>
+        <li>Em <b>sites</b>, a Sentinela vigia a página num navegador interno invisível: funciona com a aba em segundo plano, fechada ou com o navegador minimizado. Se o site pedir login, entre uma vez na janela da página.</li>
+        <li>Em <b>outros programas</b>, o Windows não desenha janelas minimizadas. Por isso, ao minimizar, a Sentinela manda a janela para trás das outras e continua vigiando.</li>
         <li>Deixe o mouse fora da área: a seta do mouse aparece na captura, então a Sentinela espera ele sair.</li>
         <li>Pode ter várias Sentinelas ao mesmo tempo.</li>
       </ul>

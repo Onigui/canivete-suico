@@ -1,7 +1,7 @@
 {
   "name": "canivete-suico",
   "productName": "Canivete Suíço",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Ícone flutuante sempre visível no Windows com ferramentas rápidas (régua em tamanho real e mais).",
   "main": "src/main/main.js",
   "author": "Guilherme",
@@ -19,7 +19,7 @@
     "release:minor": "node scripts/release.js minor",
     "release:major": "node scripts/release.js major",
     "predist": "node scripts/extract-release-notes.js",
-    "smoke": "electron scripts/smoke.js && electron scripts/smoke-sentinel.js"
+    "smoke": "electron scripts/smoke.js && electron scripts/smoke-sentinel.js && electron scripts/smoke-sentinel-page.js"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"

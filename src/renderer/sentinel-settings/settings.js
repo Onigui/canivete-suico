@@ -9,7 +9,9 @@ const SENS_HINT = {
   media: 'Média: ignora detalhes mínimos (recomendado).',
   baixa: 'Baixa: só mudanças grandes na área.'
 };
+const escapeHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const STATE = {
+  marking: 'Esperando você marcar a área na janela da página.',
   watching: 'Vigiando.',
   paused: 'Pausada.',
   alerted: 'Avisou! Clique em ▶ na etiqueta para voltar a vigiar.',
@@ -35,6 +37,22 @@ function render() {
   $('sound').checked = s.settings.sound;
   $('notify').checked = s.settings.notify;
   $('afterAlert').value = s.settings.afterAlert;
+  // sentinela de página (sites) x área da tela (outros programas)
+  const isPage = s.kind === 'page';
+  $('pageBlock').hidden = !s.canPage;
+  $('screenBlock').hidden = isPage;
+  $('pageMode').checked = isPage;
+  $('pageHint').innerHTML = isPage
+    ? `Vigiando <b>${escapeHtml(s.pageHost || 'a página')}</b> num navegador interno invisível: funciona com a aba em segundo plano, fechada ou com o navegador minimizado.`
+    : 'Desligado: vigia o que aparece na tela (só funciona com a aba à vista).';
+  $('reloadRow').hidden = !isPage;
+  $('viewPage').hidden = !isPage;
+  $('reload').value = String(s.settings.reloadMinutes || 0);
+  $('keepAlive').checked = s.settings.keepAlive !== false;
+  $('keepRow').hidden = !s.pinLabel;
+  $('captureHint').textContent = s.capture === 'window'
+    ? 'Capturando a própria janela: continua vigiando com outra janela por cima.'
+    : s.pinLabel ? 'Capturando a tela: este PC não permite capturar só a janela, então ela precisa ficar à vista.' : '';
   $('follow').checked = !!s.pinLabel;
   $('followLabel').textContent = s.pinLabel ? `Acompanhar a janela do ${s.pinLabel}` : 'Acompanhar a janela onde a área está';
   $('followHint').textContent = s.pinLabel
@@ -64,6 +82,10 @@ $('notify').onchange = () => update({ notify: $('notify').checked });
 $('afterAlert').onchange = () => update({ afterAlert: $('afterAlert').value });
 $('follow').onchange = () => update({ followWindow: $('follow').checked });
 $('reselect').onclick = () => api.invoke('sentinel:reselect', id);
+$('pageMode').onchange = () => update({ pageMode: $('pageMode').checked });
+$('reload').onchange = () => update({ reloadMinutes: +$('reload').value });
+$('keepAlive').onchange = () => update({ keepAlive: $('keepAlive').checked });
+$('viewPage').onclick = () => api.invoke('sentinel:view-page', id);
 $('remove').onclick = () => api.invoke('sentinel:remove', id);
 $('done').onclick = () => api.invoke('sentinel:close-settings');
 

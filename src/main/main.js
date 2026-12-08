@@ -320,6 +320,10 @@ function registerIpc() {
   ipcMain.handle('sentinel:alert', (_e, id, info) => sentinel.onAlert(id, { changed: num(info && info.changed) }));
   ipcMain.handle('sentinel:toggle', (_e, id) => sentinel.toggle(id));
   ipcMain.handle('sentinel:capture-failed', (_e, id) => sentinel.captureFailed(id));
+  ipcMain.handle('sentinel:view-page', (_e, id) => sentinel.viewPage(id));
+  ipcMain.handle('sentinel-page:mark', (_e, id) => sentinel.markPage(id));
+  ipcMain.handle('sentinel-page:reload', (_e, id) => sentinel.reloadPage(id));
+  ipcMain.handle('sentinel-page:cancel', (_e, id) => sentinel.cancelPage(id));
   ipcMain.handle('sentinel:remove', (_e, id) => sentinel.remove(id));
   ipcMain.handle('sentinel:update', (_e, id, patch) => sentinel.update(id, patch || {}));
   ipcMain.handle('sentinel:get', (_e, id) => sentinel.get(id));

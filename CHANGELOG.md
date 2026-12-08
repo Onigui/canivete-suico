@@ -2,6 +2,15 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.3.1] - 2026-12-08
+
+- **Sentinela de página:** marcou uma área num site? A Sentinela abre a página no navegador interno dela, invisível, e vigia ali. Funciona com a sua aba **em segundo plano, fechada ou com o navegador minimizado**. Se o site pedir login, entre uma vez na janela da página e ele fica salvo.
+- Na tela fica só uma etiqueta pequena; o 👁 mostra a página de novo (e permite marcar outra área) sem parar de vigiar.
+- Opção de **recarregar a página** a cada 1, 5, 15, 30 ou 60 minutos (para sites que não se atualizam sozinhos).
+- **Programas minimizados:** o Windows não desenha janelas minimizadas; agora, ao minimizar, a Sentinela coloca a janela atrás das outras e continua vigiando (dá para desligar nas opções).
+- Corrigido: a Sentinela não reconhecia a janela onde a área foi marcada e por isso só funcionava com ela à vista, na frente.
+- As configurações mostram como a Sentinela está capturando (página, própria janela ou tela).
+
 ## [0.3.0] - 2026-12-08
 
 - Nova ferramenta: **Sentinela de tela** 👁 (raio novo do sol).

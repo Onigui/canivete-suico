@@ -11,6 +11,8 @@ const store = require('../store');
 const watcher = require('../window-watcher');
 const P = require('../../shared/postit-logic');
 const S = require('../../shared/sentinel-logic');
+const page = require('./sentinel-page');
+const windowOps = require('../window-ops');
 
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
 const RENDERER = path.join(__dirname, '..', '..', 'renderer');
@@ -26,8 +28,11 @@ const DEFAULTS = {
   stillSeconds: 10,
   afterAlert: 'pause', // pause | continue
   sound: true,
-  notify: true
+  notify: true,
+  keepAlive: true, // janela minimizada: manda para trás e continua vigiando
+  reloadMinutes: 0 // sentinela de página: recarregar a cada N minutos (0 = nunca)
 };
+const CHIP_W = 340; // sentinela de página: só a etiqueta (não há área na tela para emoldurar)
 
 const sentinels = new Map(); // id → sentinela
 let overlays = [];
@@ -47,12 +52,13 @@ function isOpen() {
 
 /* ---------------- marcar a área ---------------- */
 
-function startSelect(replaceId = null) {
+function startSelect(replaceId = null, pageFor = null) {
   cancelSelect();
-  selecting = { replaceId };
-  watcher.acquire('sentinel-select'); // para destacar a janela sob o mouse
+  selecting = { replaceId, pageFor };
+  if (!pageFor) watcher.acquire('sentinel-select'); // para destacar a janela sob o mouse
   const cursor = screen.getCursorScreenPoint();
-  for (const d of screen.getAllDisplays()) {
+  const areas = pageFor ? [{ bounds: pageFor.bounds }] : screen.getAllDisplays();
+  for (const d of areas) {
     const b = d.bounds;
     const w = new BrowserWindow({
       x: b.x,
@@ -74,9 +80,9 @@ function startSelect(replaceId = null) {
     w.setAlwaysOnTop(true, 'screen-saver');
     w.setBounds(b); // garante o tamanho certo em monitores com escala diferente
     w.loadFile(path.join(RENDERER, 'sentinel-select', 'index.html'), {
-      query: { x: String(b.x), y: String(b.y), w: String(b.width), h: String(b.height) }
+      query: { x: String(b.x), y: String(b.y), w: String(b.width), h: String(b.height), mode: pageFor ? 'page' : 'screen' }
     });
-    const under = cursor.x >= b.x && cursor.y >= b.y && cursor.x < b.x + b.width && cursor.y < b.y + b.height;
+    const under = !!pageFor || (cursor.x >= b.x && cursor.y >= b.y && cursor.x < b.x + b.width && cursor.y < b.y + b.height);
     w.once('ready-to-show', () => {
       w.showInactive();
       if (under) w.focus();
@@ -88,7 +94,7 @@ function startSelect(replaceId = null) {
 function cancelSelect() {
   for (const w of overlays) if (alive(w)) w.destroy();
   overlays = [];
-  if (selecting) watcher.release('sentinel-select');
+  if (selecting && !selecting.pageFor) watcher.release('sentinel-select');
   selecting = null;
 }
 
@@ -98,9 +104,13 @@ function windowAt(point) {
   return w ? { ...w.bounds, label: P.friendlyProcess(w.process) } : null;
 }
 
-function finishSelect(rect) {
+async function finishSelect(rect) {
   const replaceId = selecting && selecting.replaceId;
+  const pageFor = selecting && selecting.pageFor;
+  // pega a lista de janelas ANTES de fechar a marcação (fechar desliga o vigia e limpa a lista)
+  const snapshot = otherWindows();
   cancelSelect();
+  if (pageFor) return finishPageMark(pageFor.id, rect);
   const r = {
     x: Math.round(rect.x),
     y: Math.round(rect.y),
@@ -110,19 +120,20 @@ function finishSelect(rect) {
   if (replaceId && sentinels.has(replaceId)) {
     const s = sentinels.get(replaceId);
     s.region = r;
-    attachToWindow(s, s.followWindow !== false);
+    s.screenRegion = { ...r };
+    attachToWindow(s, s.followWindow !== false, snapshot);
     s.status = 'watching';
     layout(s);
     sendConfig(s, { reset: true });
     refreshSettings(s);
     return s;
   }
-  return create(r);
+  return create(r, snapshot);
 }
 
 /* ---------------- criar / posicionar ---------------- */
 
-function create(region) {
+function create(region, snapshot) {
   const id = crypto.randomUUID();
   counter++;
   const s = {
@@ -139,30 +150,113 @@ function create(region) {
     sourceKey: null
   };
   sentinels.set(id, s);
-  attachToWindow(s, true);
+  s.screenRegion = { ...region };
+  s.kind = 'screen';
+  attachToWindow(s, true, snapshot);
   if (s.pin) s.name = `Sentinela · ${P.friendlyProcess(s.pin.process)}`;
+  // área num navegador: vigia a PÁGINA num navegador interno (funciona com a aba em segundo plano)
+  const u = s.pin && s.pin.kind === 'browser' ? P.parseUrl(s.pin.url) : null;
+  if (u) {
+    s.name = u.host;
+    beginPage(s, s.pin.url, s.pin.bounds);
+  }
   createWindow(s);
   return s;
 }
 
+/* ---------------- sentinela de página ---------------- */
+
+function beginPage(s, url, bounds) {
+  s.kind = 'page';
+  watcher.release('sentinel:' + s.id);
+  if (!s.chip) {
+    const r = s.region;
+    const area = screen.getDisplayMatching(r).workArea;
+    s.chip = {
+      x: Math.max(area.x, Math.min(r.x + r.width - CHIP_W, area.x + area.width - CHIP_W)),
+      y: Math.max(area.y, Math.min(r.y - TAG_H - 4, area.y + area.height - TAG_H))
+    };
+  }
+  if (!s.page) s.status = 'marking';
+  page.openMarker(s, {
+    url,
+    bounds,
+    onClose: () => {
+      // fechou a janela sem marcar: se nunca marcou, a sentinela é cancelada
+      if (s.status === 'marking' && !s.page && sentinels.get(s.id) === s) remove(s.id);
+      else sendConfig(s);
+    }
+  });
+}
+
+async function finishPageMark(id, rect) {
+  const s = sentinels.get(id);
+  if (!s) return null;
+  const mark = await page.captureMark(s, rect);
+  if (!mark || mark.rect.width < 4 || mark.rect.height < 4) return null;
+  s.page = mark;
+  s.status = 'watching';
+  s.alertedAt = null;
+  page.closeMarker(s);
+  startPageMonitor(s);
+  layout(s);
+  sendConfig(s, { reset: true });
+  refreshSettings(s);
+  return s;
+}
+
+function startPageMonitor(s) {
+  page.startMonitor(s, {
+    onAlert: (changed) => onAlert(s.id, { changed }),
+    onState: (text) => {
+      if (s.pageState === text) return;
+      s.pageState = text;
+      sendConfig(s);
+    }
+  });
+}
+
+/** Ver a página de novo (e, se quiser, marcar outra área). A vigilância continua enquanto isso. */
+function viewPage(id) {
+  const s = sentinels.get(id);
+  if (!s || s.kind !== 'page') return;
+  const url = (s.page && s.page.url) || (s.pin && s.pin.url);
+  const bounds = s.page ? { width: s.page.width, height: s.page.height } : s.pin && s.pin.bounds;
+  beginPage(s, url, bounds);
+}
+
 /** Acompanhar a janela onde a área foi marcada (se a área estiver dentro de uma janela). */
-function attachToWindow(s, follow) {
+function attachToWindow(s, follow, snapshot) {
   s.followWindow = follow;
   watcher.release('sentinel:' + s.id);
   s.pin = null;
   if (!follow) return;
   const center = { x: s.region.x + s.region.width / 2, y: s.region.y + s.region.height / 2 };
-  const w = S.windowAt(center, otherWindows());
+  const list = snapshot && snapshot.length ? snapshot : otherWindows();
+  const w = S.windowAt(center, list);
   if (!w) return;
   // só se a área estiver (quase) toda dentro da janela
   const b = w.bounds;
   const inside = s.region.x >= b.x - 4 && s.region.y >= b.y - 4 && s.region.x + s.region.width <= b.x + b.width + 4 && s.region.y + s.region.height <= b.y + b.height + 4;
   if (!inside) return;
-  s.pin = { hwnd: w.hwnd, process: w.process, title: w.title, offsetX: s.region.x - b.x, offsetY: s.region.y - b.y, bounds: { ...b } };
+  s.pin = {
+    hwnd: w.hwnd,
+    process: w.process,
+    title: w.title,
+    url: w.url || '',
+    kind: P.windowKind(w),
+    offsetX: s.region.x - b.x,
+    offsetY: s.region.y - b.y,
+    bounds: { ...b }
+  };
   watcher.acquire('sentinel:' + s.id);
 }
 
 function frameBounds(s) {
+  if (s.kind === 'page') {
+    s.tagPos = 'above';
+    return { x: s.chip.x, y: s.chip.y, width: CHIP_W, height: TAG_H };
+  }
   const r = s.region;
   const area = screen.getDisplayMatching(r).workArea;
   const below = r.y - BORDER - TAG_H < area.y; // sem espaço em cima: etiqueta embaixo
@@ -255,12 +349,23 @@ function view(s) {
     region: s.region,
     followWindow: s.followWindow,
     pinLabel: s.pin ? P.friendlyProcess(s.pin.process) : null,
-    pinTitle: s.pin ? s.pin.title : null
+    pinTitle: s.pin ? s.pin.title : null,
+    pinKind: s.pin ? s.pin.kind : null,
+    kind: s.kind,
+    pageHost: s.page ? (P.parseUrl(s.page.url) || {}).host || s.page.url : s.pin && s.pin.url ? (P.parseUrl(s.pin.url) || {}).host : null,
+    pageState: s.pageState || '',
+    canPage: !!(s.page || (s.pin && s.pin.kind === 'browser' && P.parseUrl(s.pin.url))),
+    capture: s.kind === 'page' ? 'page' : s.pin && !s.windowCaptureFailed ? 'window' : 'screen',
+    keepAliveMsg: s.keepAliveMsg || ''
   };
 }
 
 async function sendConfig(s, { reset = false } = {}) {
   if (!alive(s.win)) return;
+  if (s.kind === 'page') {
+    s.win.webContents.send('sentinel:config', { ...view(s), sourceId: null, crop: null, reset });
+    return;
+  }
   const src = await captureSource(s);
   const key = src.sourceId + '|' + JSON.stringify(src.crop);
   if (key !== s.sourceKey) reset = true; // área ou janela mudou: nova referência
@@ -272,16 +377,29 @@ async function sendConfig(s, { reset = false } = {}) {
 
 watcher.on('snapshot', ({ windows }) => {
   for (const s of sentinels.values()) {
-    if (!s.pin) continue;
+    if (!s.pin || s.kind === 'page') continue;
     const w = windows.find((x) => x.hwnd === s.pin.hwnd);
     if (!w) {
       if (s.status !== 'closed') windowClosed(s);
       continue;
     }
     const was = s.status;
-    if (w.minimized) {
+    if (w.minimized && s.settings.keepAlive && s.status === 'watching' && !s.sendingBack) {
+      // minimizada o Windows para de desenhar: coloca atrás das outras janelas e continua vigiando
+      s.sendingBack = true;
+      windowOps.sendToBack(s.pin.hwnd).then((ok) => {
+        s.sendingBack = false;
+        s.keepAliveMsg = ok ? 'janela foi para trás das outras para continuar sendo vigiada' : '';
+        if (ok) setTimeout(() => {
+          s.keepAliveMsg = '';
+          sendConfig(s);
+        }, 8000);
+        sendConfig(s);
+      });
+    }
+    if (w.minimized && !s.sendingBack) {
       if (s.status === 'watching') s.status = 'waiting';
-    } else if (s.status === 'waiting') s.status = 'watching';
+    } else if (!w.minimized && s.status === 'waiting') s.status = 'watching';
     const moved = w.bounds.x !== s.pin.bounds.x || w.bounds.y !== s.pin.bounds.y;
     const resized = w.bounds.width !== s.pin.bounds.width || w.bounds.height !== s.pin.bounds.height;
     if (!w.minimized && (moved || resized)) {
@@ -326,6 +444,7 @@ function onAlert(id, info = {}) {
   s.alertedAt = new Date().toISOString();
   const what = s.settings.mode === 'still' ? 'A área parou de mudar.' : 'A área mudou.';
   if (s.settings.afterAlert === 'pause') s.status = 'alerted';
+  else if (s.kind === 'page') page.resetMonitor(s);
   s.covered = false; // mostra a moldura piscando mesmo se estava coberta
   layout(s);
   sendConfig(s, { reset: s.settings.afterAlert !== 'pause' });
@@ -350,9 +469,10 @@ function toggle(id) {
   const s = sentinels.get(id);
   if (!s) return null;
   if (s.status === 'watching' || s.status === 'waiting') s.status = 'paused';
-  else if (s.status !== 'closed') {
+  else if (s.status !== 'closed' && s.status !== 'marking') {
     s.status = 'watching';
     s.alertedAt = null;
+    if (s.kind === 'page') page.resetMonitor(s);
   }
   layout(s);
   sendConfig(s, { reset: true });
@@ -365,6 +485,8 @@ function remove(id) {
   if (!s) return;
   sentinels.delete(id);
   watcher.release('sentinel:' + id);
+  page.stopMonitor(s);
+  page.closeMarker(s);
   if (alive(s.win)) s.win.destroy();
   if (settingsId === id) closeSettings();
 }
@@ -385,6 +507,29 @@ function update(id, patch) {
   if (patch.afterAlert === 'pause' || patch.afterAlert === 'continue') st.afterAlert = patch.afterAlert;
   if (typeof patch.sound === 'boolean') st.sound = patch.sound;
   if (typeof patch.notify === 'boolean') st.notify = patch.notify;
+  if (typeof patch.keepAlive === 'boolean') st.keepAlive = patch.keepAlive;
+  const reloadChanged = [0, 1, 5, 15, 30, 60].includes(patch.reloadMinutes) && patch.reloadMinutes !== st.reloadMinutes;
+  if (reloadChanged) st.reloadMinutes = patch.reloadMinutes;
+  if (patch.pageMode === true && s.kind !== 'page') {
+    const url = (s.page && s.page.url) || (s.pin && s.pin.url);
+    if (url) {
+      if (s.page) {
+        s.kind = 'page';
+        watcher.release('sentinel:' + s.id);
+        startPageMonitor(s);
+      } else beginPage(s, url, s.pin && s.pin.bounds);
+    }
+  } else if (patch.pageMode === false && s.kind === 'page') {
+    page.stopMonitor(s);
+    page.closeMarker(s);
+    s.kind = 'screen';
+    s.region = { ...s.screenRegion };
+    attachToWindow(s, true);
+    if (s.status === 'marking') s.status = 'watching';
+  } else if (s.kind === 'page' && s.monitor) {
+    if (reloadChanged) startPageMonitor(s);
+    else page.resetMonitor(s);
+  }
   if (typeof patch.followWindow === 'boolean' && patch.followWindow !== s.followWindow) {
     attachToWindow(s, patch.followWindow);
     if (s.status === 'closed' || s.status === 'waiting') s.status = 'watching';
@@ -403,7 +548,7 @@ function dragStart(id) {
   const s = sentinels.get(id);
   if (!s || !alive(s.win)) return;
   const c = screen.getCursorScreenPoint();
-  drag = { id, cx: c.x, cy: c.y, rx: s.region.x, ry: s.region.y, moved: false };
+  drag = { id, cx: c.x, cy: c.y, rx: s.region.x, ry: s.region.y, chipX: s.chip ? s.chip.x : 0, chipY: s.chip ? s.chip.y : 0, moved: false };
   drag.timer = setInterval(dragMove, 16);
 }
 function dragMove() {
@@ -415,7 +560,8 @@ function dragMove() {
   const dy = c.y - drag.cy;
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;
   drag.moved = true;
-  s.region = { ...s.region, x: drag.rx + dx, y: drag.ry + dy };
+  if (s.kind === 'page') s.chip = { x: drag.chipX + dx, y: drag.chipY + dy };
+  else s.region = { ...s.region, x: drag.rx + dx, y: drag.ry + dy };
   layout(s);
 }
 function dragEnd() {
@@ -426,6 +572,7 @@ function dragEnd() {
   const moved = drag.moved;
   drag = null;
   if (!s || !moved) return;
+  if (s.kind === 'page') return; // só a etiqueta mudou de lugar
   if (s.pin) {
     s.pin.offsetX = s.region.x - s.pin.bounds.x;
     s.pin.offsetY = s.region.y - s.pin.bounds.y;
@@ -519,6 +666,20 @@ module.exports = {
   canSample,
   onAlert,
   captureFailed,
+  viewPage,
+  markPage: (id) => {
+    const s = sentinels.get(id);
+    const r = s && page.viewScreenRect(s);
+    if (r) startSelect(null, { id, bounds: r });
+  },
+  reloadPage: (id) => {
+    const s = sentinels.get(id);
+    if (s) page.reloadMarker(s);
+  },
+  cancelPage: (id) => {
+    const s = sentinels.get(id);
+    if (s) page.closeMarker(s);
+  },
   toggle,
   remove,
   update,

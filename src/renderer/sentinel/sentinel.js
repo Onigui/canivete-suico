@@ -30,6 +30,14 @@ function hhmm(iso) {
 }
 
 function statusText() {
+  if (cfg.status === 'marking') return 'marque a área na janela da página';
+  if (cfg.status === 'watching' && cfg.keepAliveMsg) return cfg.keepAliveMsg;
+  if (cfg.kind === 'page' && cfg.status === 'watching') {
+    if (cfg.pageState) return cfg.pageState;
+    if (tipText) return tipText;
+    const last = cfg.alertedAt ? ` · mudou às ${hhmm(cfg.alertedAt)}` : '';
+    return `vigiando ${cfg.pageHost || 'a página'} em 2º plano${last}`;
+  }
   if (tipText && cfg.status === 'watching') return tipText; // o aviso sempre tem prioridade sobre a dica
   if (captureError) return 'não consegui capturar a tela';
   switch (cfg.status) {
@@ -52,7 +60,8 @@ function statusText() {
 
 function render() {
   if (!cfg) return;
-  document.body.className = `${cfg.status} tag-${cfg.tagPos}`;
+  document.body.className = `${cfg.status} tag-${cfg.tagPos}${cfg.kind === 'page' ? ' page' : ''}`;
+  $('view').hidden = cfg.kind !== 'page';
   const frame = $('frame');
   frame.style.width = cfg.region.width + BORDER * 2 + 'px';
   frame.style.height = cfg.region.height + BORDER * 2 + 'px';
@@ -69,7 +78,7 @@ function render() {
   const running = cfg.status === 'watching' || cfg.status === 'waiting';
   $('toggle').textContent = running ? '❚❚' : '▶';
   $('toggle').title = running ? 'Pausar' : cfg.status === 'alerted' ? 'Continuar vigiando (nova referência)' : 'Continuar';
-  $('toggle').disabled = cfg.status === 'closed';
+  $('toggle').disabled = cfg.status === 'closed' || cfg.status === 'marking';
 }
 
 /* ---------- captura ---------- */
@@ -140,7 +149,8 @@ async function check() {
   if (!cfg) return;
   const my = ++loop;
   try {
-    if (cfg.status === 'watching') {
+    // na sentinela de página quem captura é o navegador interno (processo principal)
+    if (cfg.status === 'watching' && cfg.kind !== 'page') {
       const can = await api.invoke('sentinel:can-sample', id);
       extra = can.ok ? '' : can.reason === 'cursor' ? 'tire o mouse de cima da área' : '';
       if (can.ok && (await ensureStream())) {
@@ -214,6 +224,7 @@ tag.addEventListener('pointerup', endDrag);
 tag.addEventListener('lostpointercapture', endDrag);
 
 $('toggle').addEventListener('click', () => api.invoke('sentinel:toggle', id));
+$('view').addEventListener('click', () => api.invoke('sentinel:view-page', id));
 $('gear').addEventListener('click', () => api.invoke('sentinel:open-settings', id));
 $('close').addEventListener('click', () => api.invoke('sentinel:remove', id));
 
@@ -223,6 +234,9 @@ api.on('sentinel:config', (c) => {
   if (c.id !== id) return;
   const first = !cfg;
   const sourceChanged = cfg && cfg.sourceId !== c.sourceId;
+  // sentinela de página: o aviso vem do processo principal; o som toca aqui
+  if (cfg && c.kind === 'page' && c.alertedAt && c.alertedAt !== cfg.alertedAt && c.settings.sound) beep();
+  if (c.kind === 'page') stopStream();
   cfg = c;
   // nova referência só quando a área, a janela ou as opções mudaram
   if (c.reset || first) {

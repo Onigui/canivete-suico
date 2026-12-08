@@ -38,7 +38,8 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - Clique na **Sentinela** do sol: a tela escurece. **Arraste** sobre a área que quer vigiar, ou **clique numa janela** para vigiar ela inteira (Esc cancela).
 - Enquanto vigia, a moldura fica amarela. Quando acontece o que você pediu, a moldura fica vermelha, toca um som e aparece uma notificação.
 - **Quando avisar:** quando a área **mudar** (mensagem, botão, preço, fila) ou quando ela **parar de mudar** (barra de progresso, renderização, download).
-- **Acompanhar a janela:** se a área estiver dentro de uma janela, ela se move junto e continua vigiando mesmo com outra janela por cima. Some quando a janela é minimizada e avisa se ela for fechada.
+- **Em sites (Sentinela de página):** ao marcar uma área num navegador, a Sentinela abre a página numa janela dela para você marcar a área (e fazer login, se precisar). Depois vigia num navegador interno invisível: funciona com a aba em segundo plano, fechada ou com o navegador minimizado. Na tela fica só uma etiqueta; o 👁 mostra a página de novo. Dá para recarregar a página a cada X minutos.
+- **Em outros programas:** a área acompanha a janela e continua vigiando mesmo com outra janela por cima. Como o Windows não desenha janelas minimizadas, ao minimizar a Sentinela coloca a janela atrás das outras e continua vigiando (opção que pode ser desligada). Avisa se a janela for fechada.
 - Arraste pela etiqueta para mover a área. **❚❚** pausa, **▶** volta a vigiar com uma nova referência, **⚙️** abre as opções (nome, sensibilidade, intervalo, som, notificação, o que fazer depois de avisar, marcar outra área).
 - Deixe o mouse fora da área: a seta aparece na captura, então a Sentinela espera o mouse sair para comparar.
 

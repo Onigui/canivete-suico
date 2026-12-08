@@ -3,6 +3,10 @@
 const api = window.canivete;
 const q = new URLSearchParams(location.search);
 const origin = { x: +q.get('x'), y: +q.get('y') }; // canto do monitor em coordenadas da tela
+const pageMode = q.get('mode') === 'page'; // marcando dentro da página da Sentinela de página
+if (pageMode) {
+  document.getElementById('hint').innerHTML = '<b>Arraste</b> sobre a parte da página que a Sentinela vai vigiar • <b>Esc</b> volta para a página';
+}
 const sel = document.getElementById('sel');
 const winBox = document.getElementById('win');
 let start = null;
@@ -22,6 +26,7 @@ function rectFrom(a, b) {
 }
 
 async function highlightWindow(e) {
+  if (pageMode) return;
   const now = Date.now();
   if (now - lastAsk < 60) return;
   lastAsk = now;

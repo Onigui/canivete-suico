@@ -30,3 +30,8 @@ body.alerted #status { color: #ffb4ad; font-weight: 600; }
 #close:hover { background: #d63a2f; }
 
 video, canvas { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: -10px; top: -10px; }
+
+/* sentinela de página: só a etiqueta (a área está num navegador interno invisível) */
+body.page #frame { display: none; }
+body.page #tag { top: 0 !important; border-radius: 7px; border: 1px solid var(--c); }
+body.marking { --c: #7cc8ff; }
