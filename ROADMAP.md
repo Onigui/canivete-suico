@@ -39,9 +39,9 @@
 
 - **Contas e sincronização** (adiada em 2026-12-08): entrar com uma conta e ter as notas e configurações de todas as ferramentas em qualquer computador. Por enquanto, **Exportar/Importar** na Central de notas cobre a troca de PC. Proposta já discutida: Supabase (plano grátis, servidor em São Paulo), login por código no e-mail (Resend) ou Google, funcionamento sem internet com sincronização depois, e as duas versões guardadas quando houver conflito. Não sincronizar a calibração da régua nem a posição do ícone (dependem do monitor).
 
-## Quando passar de 8 ferramentas
+## Quando o sol encher
 
-O sol comporta bem 8 raios. A partir daí: as favoritas ficam nos raios e as demais num raio "Mais", escolhidas nas configurações.
+As ferramentas se distribuem por igual no círculo; perto da borda, ocupam todo o pedaço livre e os raios esticam se precisar. Elas só encavalam quando realmente não houver lugar. Se isso começar a acontecer com frequência (muitas ferramentas), entram as favoritas nos raios e um raio "Mais" com as demais.
 
 ## Histórico de decisões
 

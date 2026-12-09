@@ -2,6 +2,11 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.5.1] - 2026-12-09
+
+- O sol agora fica **completo**: as ferramentas se distribuem por igual em volta do ícone.
+- Perto da borda ou num canto, as ferramentas se espalham por todo o espaço que cabe na tela (e os raios ficam mais longos se precisar), em vez de ficarem umas por cima das outras.
+
 ## [0.5.0] - 2026-12-09
 
 - Nova ferramenta: **Calculadora de rascunho** 🧮 (raio novo do sol).
