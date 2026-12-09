@@ -1,7 +1,7 @@
 {
   "name": "canivete-suico",
   "productName": "Canivete Suíço",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Ícone flutuante sempre visível no Windows com ferramentas rápidas (régua em tamanho real e mais).",
   "main": "src/main/main.js",
   "author": "Guilherme",
@@ -12,14 +12,14 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/ruler-math.test.js test/postit-logic.test.js test/notes-store.test.js test/sentinel-logic.test.js test/translate-logic.test.js",
+    "test": "node --test test/ruler-math.test.js test/postit-logic.test.js test/notes-store.test.js test/sentinel-logic.test.js test/translate-logic.test.js test/calc-engine.test.js",
     "check": "node scripts/check-syntax.js && npm test",
     "dist": "electron-builder --win --publish never",
     "release:patch": "node scripts/release.js patch",
     "release:minor": "node scripts/release.js minor",
     "release:major": "node scripts/release.js major",
     "predist": "node scripts/extract-release-notes.js && node scripts/prepare-ocr.js",
-    "smoke": "electron scripts/smoke.js && electron scripts/smoke-sentinel.js && electron scripts/smoke-sentinel-page.js && electron scripts/smoke-translator.js"
+    "smoke": "electron scripts/smoke.js && electron scripts/smoke-sentinel.js && electron scripts/smoke-sentinel-page.js && electron scripts/smoke-translator.js && electron scripts/smoke-calculator.js"
   },
   "dependencies": {
     "electron-updater": "^6.3.9",

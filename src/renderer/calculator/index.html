@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Calculadora de rascunho</title>
+  <link rel="stylesheet" href="calculator.css" />
+</head>
+<body class="dark">
+  <header id="bar">
+    <span class="logo">🧮</span>
+    <select id="sheet" title="Trocar de folha"></select>
+    <span class="spacer"></span>
+    <button id="add" class="soft" title="Nova folha">＋</button>
+    <button id="gear" title="Configurações e exemplos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.8l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.17 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.2 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.83 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button id="close" title="Fechar (as folhas ficam salvas)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <main id="sheetArea">
+    <div id="editorWrap">
+      <textarea id="editor" spellcheck="false" wrap="off" placeholder="Escreva uma conta por linha…  ex.: aluguel 1.200 + luz 180"></textarea>
+    </div>
+    <div id="results"></div>
+  </main>
+
+  <footer id="foot">
+    <span id="sum"></span>
+    <span id="toast"></span>
+  </footer>
+
+  <aside id="panel" hidden>
+    <div class="panel-head">
+      <b>Configurações</b>
+      <button id="panelClose" title="Fechar">✕</button>
+    </div>
+    <div class="group">
+      <label>Nome da folha</label>
+      <input id="sheetName" type="text" maxlength="40" />
+    </div>
+    <div class="group">
+      <label>Tema</label>
+      <div class="seg" id="theme">
+        <button data-v="dark">Escuro</button><button data-v="light">Claro</button><button data-v="paper">Papel</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Tamanho da letra <span id="fsVal"></span></label>
+      <input id="fontSize" type="range" min="11" max="28" step="1" />
+    </div>
+    <div class="group">
+      <label>Casas decimais</label>
+      <div class="seg" id="decimals">
+        <button data-v="auto">Automático</button><button data-v="2">Sempre 2</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Transparência</label>
+      <input id="opacity" type="range" min="0.4" max="1" step="0.05" />
+    </div>
+    <details>
+      <summary>O que dá para escrever</summary>
+      <table class="help">
+        <tr><td>aluguel 1.200 + luz 180</td><td>palavras são só rótulos</td></tr>
+        <tr><td>R$ 350 - 15%</td><td>desconto em dinheiro</td></tr>
+        <tr><td>15% de 200</td><td>porcentagem de um valor</td></tr>
+        <tr><td>2 mil + 500</td><td>mil, milhões</td></tr>
+        <tr><td>8h30 até 17h45</td><td>horas trabalhadas</td></tr>
+        <tr><td>9h15 * 22</td><td>horas do mês</td></tr>
+        <tr><td>hoje + 45 dias</td><td>datas (dias, semanas, meses)</td></tr>
+        <tr><td>25/12 - hoje</td><td>dias até uma data</td></tr>
+        <tr><td>R$ 1.200 em 10x 2% a.m.</td><td>parcelas, com ou sem juros</td></tr>
+        <tr><td>salario = 3.500</td><td>guardar um valor com nome</td></tr>
+        <tr><td>total · média · anterior</td><td>soma/média do bloco, linha de cima</td></tr>
+        <tr><td># Título</td><td>título (recomeça o total)</td></tr>
+      </table>
+      <button id="example" class="link">Abrir uma folha de exemplo</button>
+    </details>
+    <button id="delSheet" class="danger">Excluir esta folha</button>
+  </aside>
+
+  <script src="../../shared/calc-engine.js"></script>
+  <script src="calculator.js"></script>
+</body>
+</html>

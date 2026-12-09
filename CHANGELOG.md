@@ -2,6 +2,15 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.5.0] - 2026-12-09
+
+- Nova ferramenta: **Calculadora de rascunho** 🧮 (raio novo do sol).
+- Cada linha faz a conta sozinha e o resultado aparece à direita: `aluguel 1.200 + luz 180` → 1.380 (palavras são só rótulos).
+- Entende o jeito brasileiro: **1.200,50**, **R$**, **porcentagem** (`R$ 350 - 15%`, `15% de 200`), **mil/milhões**.
+- **Horas** (`8h30 até 17h45` → 9h15, `9h15 * 22`), **datas** (`hoje + 45 dias`, `25/12 - hoje`) e **parcelas** com ou sem juros (`R$ 1.200 em 10x 2% a.m.`).
+- **Valores com nome** (`salario = 3.500`), **total**, **média** e **anterior**; `# Título` separa os blocos.
+- Clique num resultado para copiar. Várias **folhas**, salvas sozinhas. Temas escuro, claro e papel, tamanho da letra e transparência.
+
 ## [0.4.1] - 2026-12-09
 
 - Corrigido: a tradução (e também notas e sentinelas) passava por cima da janela de configurações alguns segundos depois de ela abrir. Agora configurações e a Central de notas ficam sempre na frente das ferramentas.

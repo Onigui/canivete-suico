@@ -23,8 +23,8 @@
 | 0 | 0.1.0 | **Régua em tamanho real** + ícone flutuante + atualização automática | ✅ Aprovada |
 | 1 | 0.2.x | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário; Central de notas, lixeira, backups e fixar pelo endereço | ✅ Aprovada (0.2.4) |
 | 2 | 0.3.x | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar; vigia sites em segundo plano | 🧪 Em teste (0.3.2) |
-| 3 | 0.4.0 | **Tradutor no lugar**: marca qualquer área da tela e a tradução aparece por cima do texto original, no mesmo lugar | 🧪 Em teste (0.4.0) |
-| 4 | 0.5.0 | **Calculadora de rascunho**: bloco onde cada linha faz a conta sozinha (porcentagem, datas, horas, R$) | ⏳ Aguardando OK |
+| 3 | 0.4.0 | **Tradutor no lugar**: marca qualquer área da tela e a tradução aparece por cima do texto original, no mesmo lugar | ✅ Aprovada (0.4.1) |
+| 4 | 0.5.0 | **Calculadora de rascunho**: bloco onde cada linha faz a conta sozinha (porcentagem, datas, horas, R$) | 🧪 Em teste (0.5.0) |
 | 5 | 0.6.0 | **Prateleira**: solta arquivos e textos ao lado do ícone enquanto navega até o destino | ⏳ Aguardando OK |
 | 6 | 0.7.0 | **Salvar a mesa**: guarda e reabre janelas, abas e pastas de um ambiente de trabalho | ⏳ Aguardando OK |
 | 7 | 0.8.0 | **Cerca de foco**: cortina suave sobre programas e sites que distraem, durante o foco | ⏳ Aguardando OK |

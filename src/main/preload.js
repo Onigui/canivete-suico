@@ -20,9 +20,10 @@ const INVOKE = new Set([
   'sentinel:drag-end', 'sentinel:open-settings', 'sentinel:close-settings', 'sentinel:reselect', 'sentinel:capture-failed',
   'sentinel:view-page', 'sentinel:hello',
   'translate:window-at', 'translate:selected', 'translate:cancel-select', 'translate:copy', 'translate:again', 'translate:close',
-  'translate:open-settings', 'translate:close-settings', 'translate:update', 'translate:get-settings', 'translate:hello', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
+  'translate:open-settings', 'translate:close-settings', 'translate:update', 'translate:get-settings', 'translate:hello',
+  'calc:get', 'calc:set-text', 'calc:new-sheet', 'calc:select', 'calc:rename', 'calc:delete-sheet', 'calc:settings', 'calc:copy', 'calc:close', 'calc:example', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state']);
 
 contextBridge.exposeInMainWorld('canivete', {
   invoke(channel, ...args) {

@@ -51,6 +51,16 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - ⚙️: traduzir para (português, inglês, espanhol, francês, alemão, italiano), idioma do texto (ou detectar sozinho), mostrar no lugar ou num cartão, copiar automaticamente e ligar/desligar o atalho.
 - A leitura do texto (OCR) é feita no computador, sem internet, com o Tesseract. Só o texto lido é enviado para traduzir (Google Tradutor, com MyMemory de reserva).
 
+### Ferramenta: Calculadora de rascunho 🧮
+
+- Um bloco onde **cada linha faz a conta sozinha**; o resultado aparece à direita (clique para copiar).
+- Palavras são rótulos: `aluguel 1.200 + luz 180 + internet 99,90` → 1.479,9.
+- Números brasileiros (`1.200,50`), `R$`, porcentagem (`R$ 350 - 15%`, `15% de 200`), `2 mil`.
+- Horas: `8h30 até 17h45` → 9h15; `9h15 * 22` → 203h30. Datas: `hoje + 45 dias`, `25/12 - hoje` → dias.
+- Parcelas: `R$ 1.200 em 10x` ou `R$ 1.200 em 10x 2% a.m.` (com juros).
+- `salario = 3.500` guarda um valor; `total`, `média` e `anterior` usam as linhas de cima; `# Título` ou linha vazia separam os blocos.
+- Várias folhas (menu no topo), salvas sozinhas em `calculos.json`. ⚙️: tema escuro/claro/papel, letra, casas decimais, transparência, exemplos.
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).

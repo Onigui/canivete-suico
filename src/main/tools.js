@@ -10,6 +10,7 @@ const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
 const sentinel = require('./tools/sentinel');
 const translator = require('./tools/translator');
+const calculator = require('./tools/calculator');
 
 const tools = [
   {
@@ -40,6 +41,13 @@ const tools = [
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 5h9M7.5 3v2M5 5c.6 3 2.8 5.6 5.5 7M10 5c-.7 3.4-3 6.4-6 8"/><path d="M12 21l4.5-10L21 21M13.6 17.5h5.8"/></svg>`,
     module: translator
+  },
+  {
+    id: 'calculator',
+    name: 'Calculadora',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 3h11l3 3v15H5z"/><path d="M8 8h6M8 12h3M8 16h3M14 12h2M14 16h2"/></svg>`,
+    module: calculator
   }
 ];
 

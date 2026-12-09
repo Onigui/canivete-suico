@@ -9,6 +9,7 @@ const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
 const sentinel = require('./tools/sentinel');
 const translator = require('./tools/translator');
+const calculator = require('./tools/calculator');
 const updater = require('./updater');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
@@ -124,6 +125,7 @@ function createLauncher() {
     postit.reassertTop();
     sentinel.reassertTop();
     translator.reassertTop();
+    calculator.reassertTop();
     raiseDialogs(); // configurações e Central sempre na frente das ferramentas
   }, 3000);
 }
@@ -335,6 +337,18 @@ function registerIpc() {
   ipcMain.handle('postit:central-get', () => postit.centralState());
   ipcMain.handle('postit:export', () => postit.exportNotes());
   ipcMain.handle('postit:import', () => postit.importNotes());
+  // Calculadora de rascunho
+  ipcMain.handle('calc:get', () => calculator.state());
+  ipcMain.handle('calc:set-text', (_e, id, text) => calculator.setText(id, text));
+  ipcMain.handle('calc:new-sheet', () => calculator.newSheet());
+  ipcMain.handle('calc:select', (_e, id) => calculator.select(id));
+  ipcMain.handle('calc:rename', (_e, id, name) => calculator.rename(id, name));
+  ipcMain.handle('calc:delete-sheet', (_e, id) => calculator.removeSheet(id));
+  ipcMain.handle('calc:settings', (_e, patch) => calculator.updateSettings(patch || {}));
+  ipcMain.handle('calc:copy', (_e, text) => calculator.copy(text));
+  ipcMain.handle('calc:close', () => calculator.close());
+  ipcMain.handle('calc:example', () => calculator.EXAMPLE);
+
   // Tradutor no lugar
   ipcMain.handle('translate:window-at', (_e, x, y) => translator.windowAt({ x: Number(x) || 0, y: Number(y) || 0 }));
   ipcMain.handle('translate:selected', (_e, r) => {
@@ -462,5 +476,6 @@ app.on('before-quit', () => {
   require('electron').globalShortcut.unregisterAll();
   store.flush();
   postit.flush();
+  calculator.flush();
   require('./window-watcher')._stop();
 });
