@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Tradutor — Configurações</title>
+  <link rel="stylesheet" href="../settings/settings.css" />
+  <link rel="stylesheet" href="../postit-settings/postit-settings.css" />
+</head>
+<body>
+  <main>
+    <section>
+      <h2>Idiomas</h2>
+      <div class="row">
+        <label for="to">Traduzir para</label>
+        <select id="to"></select>
+      </div>
+      <div class="row">
+        <label for="from">Idioma do texto</label>
+        <select id="from"></select>
+      </div>
+      <p class="hint">"Detectar sozinho" funciona para a maioria dos casos. Escolher o idioma deixa a leitura do texto mais precisa.</p>
+    </section>
+
+    <section>
+      <h2>Como mostrar</h2>
+      <label class="radio"><input type="radio" name="style" value="inplace" /> <b>No lugar</b> de cada texto (cobre o original)</label>
+      <label class="radio"><input type="radio" name="style" value="card" /> Num <b>cartão</b> com toda a tradução</label>
+      <label class="radio"><input type="checkbox" id="autoCopy" /> Copiar a tradução automaticamente</label>
+    </section>
+
+    <section>
+      <h2>Atalho</h2>
+      <label class="radio"><input type="checkbox" id="shortcut" /> <span>Traduzir com <b id="keys">Ctrl+Alt+T</b> de qualquer lugar</span></label>
+      <p class="hint warn" id="shortcutWarn" hidden>Outro programa já usa esse atalho. Use o raio do sol para traduzir.</p>
+    </section>
+
+    <details>
+      <summary>Como usar</summary>
+      <ul>
+        <li>Clique no <b>Tradutor</b> do sol (ou aperte <b>Ctrl+Alt+T</b>) e arraste sobre o texto. Também dá para clicar numa janela para traduzir ela inteira.</li>
+        <li>A tradução aparece por cima do texto original, no mesmo lugar. <b>Original</b> mostra o texto de antes; <b>Copiar</b> copia a tradução; <b>↻</b> traduz de novo se a tela mudou.</li>
+        <li>Funciona em imagens, PDFs travados, vídeos, jogos e qualquer programa.</li>
+        <li>A leitura do texto é feita no seu computador. Só o texto lido é enviado para o tradutor.</li>
+        <li><b>Esc</b> fecha a tradução.</li>
+      </ul>
+    </details>
+  </main>
+  <footer>
+    <span id="version"></span>
+    <button id="done" class="primary">Concluir</button>
+  </footer>
+  <script src="settings.js"></script>
+</body>
+</html>

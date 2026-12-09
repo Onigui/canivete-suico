@@ -43,6 +43,14 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - Arraste pela etiqueta para mover a área. **❚❚** pausa, **▶** volta a vigiar com uma nova referência, **⚙️** abre as opções (nome, sensibilidade, intervalo, som, notificação, o que fazer depois de avisar, marcar outra área).
 - Deixe o mouse fora da área: a seta aparece na captura, então a Sentinela espera o mouse sair para comparar.
 
+### Ferramenta: Tradutor no lugar 🌐
+
+- Clique no **Tradutor** do sol ou aperte **Ctrl+Alt+T** de qualquer lugar. Arraste sobre o texto (ou clique numa janela para traduzir ela inteira).
+- A tradução aparece **por cima do texto original**, no mesmo lugar e com o mesmo fundo. Funciona em imagens, PDFs travados, vídeos, jogos e qualquer programa.
+- Etiqueta: **Original** (ver o texto de antes), **Copiar**, **↻** (traduzir de novo), **⚙️**, **✕** (ou Esc).
+- ⚙️: traduzir para (português, inglês, espanhol, francês, alemão, italiano), idioma do texto (ou detectar sozinho), mostrar no lugar ou num cartão, copiar automaticamente e ligar/desligar o atalho.
+- A leitura do texto (OCR) é feita no computador, sem internet, com o Tesseract. Só o texto lido é enviado para traduzir (Google Tradutor, com MyMemory de reserva).
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).

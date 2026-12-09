@@ -21,14 +21,19 @@
 | Fase | Versão | Ferramenta | Status |
 |---|---|---|---|
 | 0 | 0.1.0 | **Régua em tamanho real** + ícone flutuante + atualização automática | ✅ Aprovada |
-| 1 | 0.2.0 | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário; Central de notas, lixeira, backups e fixar pelo endereço | ✅ Aprovada (0.2.4) |
-| 2 | 0.3.0 | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar (download, renderização, mensagem, preço); vigia sites em segundo plano | 🧪 Em teste (0.3.1) |
-| 3 | 0.4.0 | **Gravador de passo a passo**: gera sozinho um guia com prints numerados de cada clique | ⏳ Aguardando OK |
-| 4 | 0.5.0 | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela para comparar antes de comprar | ⏳ Aguardando OK |
-| 5 | 0.6.0 | **Gabarito de bancada**: identifica parafuso, broca, pilha, aro de anel, bitola de fio e moeda encostando na tela | ⏳ Aguardando OK |
-| 6 | 0.7.0 | **Cortina de privacidade**: borra tudo menos a janela escolhida, com um clique | ⏳ Aguardando OK |
-| 7 | 0.8.0 | **Mesa de luz**: área de luz branca forte com gabarito em tamanho real para copiar desenhos | ⏳ Aguardando OK |
-| 8 | 0.9.0 | **Contador de tempo grudado**: cronômetro pequeno fixado num programa ou site que conta sozinho quanto tempo você passou nele hoje e só aparece quando você está nele | ⏳ Aguardando OK |
+| 1 | 0.2.x | **Post-it com contexto**: cores, tamanho, fonte, transparência; fixar num programa, janela, site ou arquivo; aparecer num horário; Central de notas, lixeira, backups e fixar pelo endereço | ✅ Aprovada (0.2.4) |
+| 2 | 0.3.x | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar; vigia sites em segundo plano | 🧪 Em teste (0.3.2) |
+| 3 | 0.4.0 | **Tradutor no lugar**: marca qualquer área da tela e a tradução aparece por cima do texto original, no mesmo lugar | 🧪 Em teste (0.4.0) |
+| 4 | 0.5.0 | **Calculadora de rascunho**: bloco onde cada linha faz a conta sozinha (porcentagem, datas, horas, R$) | ⏳ Aguardando OK |
+| 5 | 0.6.0 | **Prateleira**: solta arquivos e textos ao lado do ícone enquanto navega até o destino | ⏳ Aguardando OK |
+| 6 | 0.7.0 | **Salvar a mesa**: guarda e reabre janelas, abas e pastas de um ambiente de trabalho | ⏳ Aguardando OK |
+| 7 | 0.8.0 | **Cerca de foco**: cortina suave sobre programas e sites que distraem, durante o foco | ⏳ Aguardando OK |
+| 8 | — | **Gravador de passo a passo**: guia com prints numerados de cada clique | ⏳ Aguardando OK |
+| 9 | — | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela | ⏳ Aguardando OK |
+| 10 | — | **Gabarito de bancada**: parafuso, broca, pilha, aro de anel, bitola de fio e moeda | ⏳ Aguardando OK |
+| 11 | — | **Cortina de privacidade**: borra tudo menos a janela escolhida | ⏳ Aguardando OK |
+| 12 | — | **Mesa de luz**: luz branca forte com gabarito em tamanho real | ⏳ Aguardando OK |
+| 13 | — | **Contador de tempo grudado**: cronômetro fixado num programa ou site que conta o tempo de hoje | ⏳ Aguardando OK |
 
 ## Ideias guardadas para depois
 
@@ -40,5 +45,6 @@ O sol comporta bem 8 raios. A partir daí: as favoritas ficam nos raios e as dem
 
 ## Histórico de decisões
 
+- **2026-12-09:** novas ideias aprovadas (Tradutor no lugar, Calculadora de rascunho, Prateleira, Salvar a mesa, Cerca de foco); ordem: Tradutor primeiro, depois a sequência sugerida.
 - **2026-12-08:** Post-it aprovado; contas adiadas (Exportar/Importar cobre por enquanto); adicionado o Contador de tempo grudado; próxima fase: Sentinela de tela.
 - **2026-12-04:** descartadas ideias que o Windows ou o PowerToys já fazem bem (histórico de cópias, conta-gotas, OCR, régua de pixels, fixar janela no topo). Foco em ferramentas raras ou mal feitas por aí. O diferencial central é o **tamanho real calibrado** e o **"sempre por cima" com contexto**.

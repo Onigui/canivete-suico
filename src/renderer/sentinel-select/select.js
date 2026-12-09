@@ -4,6 +4,11 @@ const api = window.canivete;
 const q = new URLSearchParams(location.search);
 const origin = { x: +q.get('x'), y: +q.get('y') }; // canto do monitor em coordenadas da tela
 const pageMode = q.get('mode') === 'page'; // marcando dentro da página da Sentinela de página
+const translateMode = q.get('mode') === 'translate'; // marcando a área para o Tradutor
+const ch = translateMode ? 'translate' : 'sentinel'; // canais da ferramenta que pediu a marcação
+if (translateMode) {
+  document.getElementById('hint').innerHTML = '<b>Arraste</b> sobre o texto que quer traduzir • ou <b>clique numa janela</b> para traduzir ela inteira • <b>Esc</b> cancela';
+}
 if (pageMode) {
   document.getElementById('hint').innerHTML = '<b>Arraste</b> sobre a parte da página que a Sentinela vai vigiar • <b>Esc</b> volta para a página';
 }
@@ -30,7 +35,7 @@ async function highlightWindow(e) {
   const now = Date.now();
   if (now - lastAsk < 60) return;
   lastAsk = now;
-  const r = await api.invoke('sentinel:window-at', origin.x + e.clientX, origin.y + e.clientY);
+  const r = await api.invoke(ch + ':window-at', origin.x + e.clientX, origin.y + e.clientY);
   if (start) return;
   hovered = r;
   if (!r) {
@@ -38,11 +43,11 @@ async function highlightWindow(e) {
     return;
   }
   place(winBox, { x: r.x - origin.x, y: r.y - origin.y, width: r.width, height: r.height });
-  document.getElementById('winLabel').textContent = `Clique para vigiar: ${r.label}`;
+  document.getElementById('winLabel').textContent = translateMode ? `Clique para traduzir: ${r.label}` : `Clique para vigiar: ${r.label}`;
 }
 
 document.addEventListener('mousedown', (e) => {
-  if (e.button === 2) return api.invoke('sentinel:cancel-select');
+  if (e.button === 2) return api.invoke(ch + ':cancel-select');
   if (e.button !== 0) return;
   start = { x: e.clientX, y: e.clientY };
 });
@@ -61,15 +66,15 @@ document.addEventListener('mouseup', (e) => {
   const r = rectFrom(start, { x: e.clientX, y: e.clientY });
   start = null;
   if (r.width >= 12 && r.height >= 12) {
-    api.invoke('sentinel:selected', { x: origin.x + r.x, y: origin.y + r.y, width: r.width, height: r.height });
+    api.invoke(ch + ':selected', { x: origin.x + r.x, y: origin.y + r.y, width: r.width, height: r.height });
   } else if (hovered) {
-    api.invoke('sentinel:selected', hovered);
+    api.invoke(ch + ':selected', hovered);
   } else {
     sel.style.display = 'none';
   }
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') api.invoke('sentinel:cancel-select');
+  if (e.key === 'Escape') api.invoke(ch + ':cancel-select');
 });
 document.addEventListener('contextmenu', (e) => e.preventDefault());

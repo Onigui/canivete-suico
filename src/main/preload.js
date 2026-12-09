@@ -18,9 +18,11 @@ const INVOKE = new Set([
   'sentinel:window-at', 'sentinel:selected', 'sentinel:cancel-select', 'sentinel:can-sample', 'sentinel:alert',
   'sentinel:toggle', 'sentinel:remove', 'sentinel:update', 'sentinel:get', 'sentinel:hover', 'sentinel:drag-start',
   'sentinel:drag-end', 'sentinel:open-settings', 'sentinel:close-settings', 'sentinel:reselect', 'sentinel:capture-failed',
-  'sentinel:view-page', 'sentinel:hello', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
+  'sentinel:view-page', 'sentinel:hello',
+  'translate:window-at', 'translate:selected', 'translate:cancel-select', 'translate:copy', 'translate:again', 'translate:close',
+  'translate:open-settings', 'translate:close-settings', 'translate:update', 'translate:get-settings', 'translate:hello', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state']);
 
 contextBridge.exposeInMainWorld('canivete', {
   invoke(channel, ...args) {

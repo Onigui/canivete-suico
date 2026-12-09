@@ -8,6 +8,7 @@ const tools = require('./tools');
 const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
 const sentinel = require('./tools/sentinel');
+const translator = require('./tools/translator');
 const updater = require('./updater');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
@@ -115,6 +116,7 @@ function createLauncher() {
     ruler.reassertTop();
     postit.reassertTop();
     sentinel.reassertTop();
+    translator.reassertTop();
   }, 3000);
 }
 
@@ -310,6 +312,23 @@ function registerIpc() {
   ipcMain.handle('postit:central-get', () => postit.centralState());
   ipcMain.handle('postit:export', () => postit.exportNotes());
   ipcMain.handle('postit:import', () => postit.importNotes());
+  // Tradutor no lugar
+  ipcMain.handle('translate:window-at', (_e, x, y) => translator.windowAt({ x: Number(x) || 0, y: Number(y) || 0 }));
+  ipcMain.handle('translate:selected', (_e, r) => {
+    if (!r) return null;
+    translator.finishSelect({ x: Number(r.x) || 0, y: Number(r.y) || 0, width: Number(r.width) || 0, height: Number(r.height) || 0 });
+    return true;
+  });
+  ipcMain.handle('translate:cancel-select', () => translator.cancelSelect());
+  ipcMain.handle('translate:copy', (_e, id, which) => translator.copy(id, which));
+  ipcMain.handle('translate:again', (_e, id) => translator.retranslate(id));
+  ipcMain.handle('translate:close', (_e, id) => translator.closeResult(id));
+  ipcMain.handle('translate:open-settings', () => translator.openSettings());
+  ipcMain.handle('translate:close-settings', () => translator.closeSettings());
+  ipcMain.handle('translate:update', (_e, patch) => translator.update(patch || {}));
+  ipcMain.handle('translate:get-settings', () => translator.getSettings());
+  ipcMain.handle('translate:hello', (_e, id) => translator.hello(id));
+
   // Sentinela de tela
   const num = (v) => Number(v) || 0;
   ipcMain.handle('sentinel:window-at', (_e, x, y) => sentinel.windowAt({ x: num(x), y: num(y) }));
@@ -359,7 +378,23 @@ function registerIpc() {
 
 /* ---------------- Ciclo de vida ---------------- */
 
-app.whenReady().then(async () => {
+// Autoteste do leitor de texto no app instalado: "Canivete Suíço.exe --selftest-ocr" (usado para diagnóstico)
+if (process.argv.includes('--selftest-ocr')) {
+  app.whenReady().then(async () => {
+    try {
+      const w = new BrowserWindow({ show: false, width: 520, height: 120, webPreferences: { offscreen: true } });
+      await w.loadURL('data:text/html,' + encodeURIComponent('<body style="margin:0;padding:20px;background:#fff;font:22px sans-serif">Selftest reading works fine.</body>'));
+      await new Promise((r) => setTimeout(r, 800));
+      const img = (await w.webContents.capturePage()).resize({ width: 1560 });
+      const res = await require('./ocr').recognize(img.toPNG(), ['eng']);
+      console.log('SELFTEST-OCR:' + JSON.stringify(res.text) + ' paths=' + JSON.stringify(require('./ocr').paths()));
+      app.exit(/Selftest reading works/i.test(res.text) ? 0 : 2);
+    } catch (e) {
+      console.log('SELFTEST-OCR-ERRO:' + (e && e.stack));
+      app.exit(3);
+    }
+  });
+} else app.whenReady().then(async () => {
   store.load();
   // corretor ortográfico em português (e inglês) nas notas
   try {
@@ -373,6 +408,7 @@ app.whenReady().then(async () => {
   createTray();
   applyAutoStart();
   postit.init();
+  translator.init();
   updater.init({ setBadge });
   updater.showWhatsNewIfUpdated();
 
@@ -400,6 +436,7 @@ app.on('window-all-closed', () => {
   /* continua rodando na bandeja */
 });
 app.on('before-quit', () => {
+  require('electron').globalShortcut.unregisterAll();
   store.flush();
   postit.flush();
   require('./window-watcher')._stop();

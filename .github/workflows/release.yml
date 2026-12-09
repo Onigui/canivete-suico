@@ -38,6 +38,9 @@ jobs:
       - name: Notas da versão (do CHANGELOG.md)
         run: node scripts/extract-release-notes.js
 
+      - name: Dados do leitor de texto (OCR)
+        run: node scripts/prepare-ocr.js
+
       - name: Compilar e publicar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

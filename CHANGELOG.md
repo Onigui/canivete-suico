@@ -2,6 +2,14 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.4.0] - 2026-12-09
+
+- Nova ferramenta: **Tradutor no lugar** 🌐 (raio novo do sol, ou **Ctrl+Alt+T** de qualquer lugar).
+- Arraste sobre qualquer texto da tela (imagem, PDF travado, vídeo, jogo, qualquer programa) e a tradução aparece **por cima do original, no mesmo lugar**, com a mesma cor de fundo.
+- **Original** mostra o texto de antes, **Copiar** copia a tradução e **↻** traduz de novo se a tela mudou.
+- Opção de mostrar toda a tradução num **cartão**, idioma de destino (português, inglês, espanhol, francês, alemão, italiano) e copiar automaticamente.
+- A leitura do texto é feita no seu computador, sem internet. Só o texto lido vai para o tradutor (Google Tradutor, com o MyMemory de reserva).
+
 ## [0.3.2] - 2026-12-09
 
 - Corrigido: a janela da Sentinela de página abria toda preta. Agora o site abre direto numa janela comum, com a barra "Marcar a área" flutuando por cima.

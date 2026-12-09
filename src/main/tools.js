@@ -9,6 +9,7 @@
 const ruler = require('./tools/ruler');
 const postit = require('./tools/postit');
 const sentinel = require('./tools/sentinel');
+const translator = require('./tools/translator');
 
 const tools = [
   {
@@ -32,6 +33,13 @@ const tools = [
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M6 12s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="12" cy="12" r="1.6"/></svg>`,
     module: sentinel
+  },
+  {
+    id: 'translator',
+    name: 'Tradutor',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 5h9M7.5 3v2M5 5c.6 3 2.8 5.6 5.5 7M10 5c-.7 3.4-3 6.4-6 8"/><path d="M12 21l4.5-10L21 21M13.6 17.5h5.8"/></svg>`,
+    module: translator
   }
 ];
 

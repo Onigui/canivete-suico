@@ -1,0 +1,36 @@
+[hidden] { display: none !important; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none;
+  font-family: 'Segoe UI', system-ui, sans-serif; }
+
+#tag { position: absolute; left: 0; height: 28px; max-width: 100%; display: flex; align-items: center; gap: 7px;
+  padding: 0 4px 0 9px; background: rgba(24, 25, 30, 0.95); color: #f2f2f2; font-size: 12px; border-radius: 8px 8px 0 0;
+  border: 1px solid #7cc8ff; border-bottom: none; white-space: nowrap; }
+body.tag-below #tag { border-radius: 0 0 8px 8px; border-top: none; border-bottom: 1px solid #7cc8ff; }
+#status { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; color: #d7dbe2; }
+#status b { color: #7cc8ff; font-weight: 600; }
+.acts { display: flex; gap: 2px; flex: none; }
+.acts button { height: 22px; min-width: 22px; padding: 0 6px; border: none; border-radius: 5px; background: rgba(255,255,255,0.08);
+  color: #e9eaee; display: grid; place-items: center; cursor: pointer; font: 600 11px 'Segoe UI', system-ui, sans-serif; }
+.acts button svg { width: 12px; height: 12px; }
+.acts button:hover { background: rgba(255, 255, 255, 0.2); }
+.acts button.on { background: #7cc8ff; color: #10202c; }
+#close:hover { background: #d63a2f; }
+
+#area { position: absolute; left: 0; }
+/* enquanto lê/traduz: moldura azul pulsando em volta da área */
+body.busy #area { outline: 2px dashed #7cc8ff; outline-offset: -2px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { outline-color: rgba(124, 200, 255, 0.35); } }
+
+/* tradução no lugar de cada bloco de texto */
+.block { position: absolute; overflow: hidden; border-radius: 3px; line-height: 1.18; padding: 1px 3px;
+  white-space: pre-wrap; word-break: break-word; cursor: text; user-select: text; }
+.block.grow { overflow: visible; height: auto !important; box-shadow: 0 2px 8px rgba(0,0,0,0.25); z-index: 1; }
+
+/* estilo "cartão": toda a tradução num cartão só */
+.card { position: absolute; inset: 0; overflow-y: auto; background: rgba(28, 30, 36, 0.97); color: #f2f2f2; padding: 10px 12px;
+  font-size: 14px; line-height: 1.45; border: 1px solid #7cc8ff; border-radius: 0 0 8px 8px; user-select: text; }
+body.tag-below .card { border-radius: 8px 8px 0 0; }
+.card p + p { margin-top: 8px; }
+
+body.original #area > * { display: none; }
