@@ -2,6 +2,10 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.4.1] - 2026-12-09
+
+- Corrigido: a tradução (e também notas e sentinelas) passava por cima da janela de configurações alguns segundos depois de ela abrir. Agora configurações e a Central de notas ficam sempre na frente das ferramentas.
+
 ## [0.4.0] - 2026-12-09
 
 - Nova ferramenta: **Tradutor no lugar** 🌐 (raio novo do sol, ou **Ctrl+Alt+T** de qualquer lugar).

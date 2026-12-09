@@ -40,6 +40,13 @@ if (!app.requestSingleInstanceLock()) {
 
 app.setAppUserModelId('com.onigui.canivetesuico');
 
+// quando uma janela de configuração/Central aparece ou ganha foco, ela vai para a frente na hora
+app.on('browser-window-created', (_e, w) => {
+  const raiseSoon = () => setTimeout(raiseDialogs, 50);
+  w.on('show', raiseSoon);
+  w.on('focus', raiseSoon);
+});
+
 /* ---------------- Ícone flutuante ---------------- */
 
 /** Mantém o centro do ícone dentro da área útil da tela (a janela invisível pode passar da borda). */
@@ -117,6 +124,7 @@ function createLauncher() {
     postit.reassertTop();
     sentinel.reassertTop();
     translator.reassertTop();
+    raiseDialogs(); // configurações e Central sempre na frente das ferramentas
   }, 3000);
 }
 
@@ -125,6 +133,21 @@ function freeSpace() {
   const { cx, cy } = currentCenter();
   const a = screen.getDisplayNearestPoint({ x: Math.round(cx), y: Math.round(cy) }).workArea;
   return { left: cx - a.x, right: a.x + a.width - cx, up: cy - a.y, down: a.y + a.height - cy };
+}
+
+/**
+ * Janelas de configuração, a Central de notas e a barra da página da Sentinela ficam SEMPRE na frente
+ * das ferramentas (tradução, notas, sentinelas), que também são "sempre por cima".
+ * Chamado depois de reafirmar as ferramentas e quando uma dessas janelas aparece.
+ */
+const DIALOG_PAGES = /(settings|postit-central|sentinel-page)\/index\.html/;
+function raiseDialogs() {
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (w.isDestroyed() || !w.isVisible()) continue;
+    if (!DIALOG_PAGES.test(w.webContents.getURL())) continue;
+    w.setAlwaysOnTop(true, 'screen-saver');
+    w.moveTop();
+  }
 }
 
 function setExpanded(value) {

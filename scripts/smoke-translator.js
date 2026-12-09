@@ -96,6 +96,20 @@ app.whenReady().then(async () => {
   const set = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('translator-settings'));
   fs.writeFileSync(path.join(out, 't3-config.png'), (await set.webContents.capturePage()).toPNG());
   assert(!!set, 'configurações abrem');
+  // a tradução não pode passar por cima das configurações quando o programa reafirma o "sempre por cima"
+  const order = [];
+  const wrap = (w, name) => {
+    const a1 = w.setAlwaysOnTop.bind(w);
+    w.setAlwaysOnTop = (...args) => { order.push(name); return a1(...args); };
+    const m1 = w.moveTop.bind(w);
+    w.moveTop = () => { order.push(name + ':moveTop'); return m1(); };
+  };
+  wrap(r.win, 'traducao');
+  wrap(set, 'config');
+  await wait(3300); // um ciclo de reafirmação
+  const lastTrad = order.lastIndexOf('traducao');
+  const lastCfg = order.lastIndexOf('config:moveTop');
+  assert(lastTrad >= 0 && lastCfg > lastTrad, `configurações recolocadas por último (${order.join(', ')})`);
   await invoke('translate:close', r.id);
   await invoke('translate:close', r2.id);
   await wait(300);
