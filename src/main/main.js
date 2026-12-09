@@ -10,6 +10,7 @@ const postit = require('./tools/postit');
 const sentinel = require('./tools/sentinel');
 const translator = require('./tools/translator');
 const calculator = require('./tools/calculator');
+const shelf = require('./tools/shelf');
 const updater = require('./updater');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
@@ -25,6 +26,7 @@ let tray = null;
 let expanded = false;
 let drag = null;
 let hoverIcon = false;
+let dropHover = false; // cursor sobre o ícone (para aceitar coisas soltas nele)
 let updateAvailable = false;
 
 // Só uma cópia aberta por vez.
@@ -87,7 +89,7 @@ function moveTo(center) {
 /** Liga/desliga o "atravessar cliques" conforme o estado. */
 function updateClickThrough() {
   if (!launcher || launcher.isDestroyed()) return;
-  const interactive = expanded || hoverIcon || !!drag;
+  const interactive = expanded || hoverIcon || dropHover || !!drag;
   launcher.setIgnoreMouseEvents(!interactive, { forward: true });
 }
 
@@ -117,6 +119,20 @@ function createLauncher() {
   launcher.on('closed', () => {
     launcher = null;
   });
+  shelf.setLauncherInfo(() => currentCenter());
+
+  // Soltar coisas no ícone: durante um arraste do Windows o mouse não chega à janela "atravessável",
+  // então o processo principal olha a posição do cursor e libera o ícone quando ele passa por cima.
+  setInterval(() => {
+    if (!launcher || launcher.isDestroyed() || expanded || drag || !launcher.isVisible()) {
+      if (dropHover) setDropHover(false);
+      return;
+    }
+    const c = screen.getCursorScreenPoint();
+    const { cx, cy } = currentCenter();
+    const over = Math.hypot(c.x - cx, c.y - cy) <= 34 && shelf.iconDropEnabled();
+    if (over !== dropHover) setDropHover(over);
+  }, 90);
 
   // Algumas janelas (jogos, vídeos em tela cheia) "roubam" o topo; reafirma periodicamente.
   setInterval(() => {
@@ -126,6 +142,7 @@ function createLauncher() {
     sentinel.reassertTop();
     translator.reassertTop();
     calculator.reassertTop();
+    shelf.reassertTop();
     raiseDialogs(); // configurações e Central sempre na frente das ferramentas
   }, 3000);
 }
@@ -198,6 +215,12 @@ function dragEnd() {
   }
   updateClickThrough();
   return { moved };
+}
+
+function setDropHover(v) {
+  dropHover = v;
+  updateClickThrough();
+  if (launcher && !launcher.isDestroyed()) launcher.webContents.send('launcher:drop-hover', v);
 }
 
 function setHoverIcon(v) {
@@ -278,6 +301,26 @@ function setBadge(v) {
 /* ---------------- IPC ---------------- */
 
 function registerIpc() {
+  // Prateleira
+  ipcMain.handle('shelf:get', () => shelf.state());
+  ipcMain.handle('shelf:drop', (_e, payload) => shelf.addDropped(payload || {}));
+  ipcMain.handle('shelf:paste', () => shelf.paste());
+  ipcMain.handle('shelf:remove', (_e, ids) => shelf.remove(ids));
+  ipcMain.handle('shelf:clear', () => shelf.clear());
+  ipcMain.handle('shelf:clear-missing', () => shelf.clearMissing());
+  ipcMain.handle('shelf:after-drag', (_e, ids) => shelf.afterDragOut(ids));
+  ipcMain.handle('shelf:open-item', (_e, id) => shelf.openItem(id));
+  ipcMain.handle('shelf:reveal', (_e, id) => shelf.reveal(id));
+  ipcMain.handle('shelf:copy', (_e, id) => shelf.copy(id));
+  ipcMain.handle('shelf:icon', (_e, id) => shelf.icon(id));
+  ipcMain.handle('shelf:settings', (_e, patch) => shelf.updateSettings(patch || {}));
+  ipcMain.handle('shelf:close', () => shelf.close());
+  ipcMain.on('shelf:drag-out', (e, ids) => shelf.dragOut(e.sender, ids));
+  ipcMain.handle('launcher:drop', (_e, payload) => {
+    if (!shelf.iconDropEnabled()) return { added: 0 };
+    return shelf.dropOnIcon(payload || {});
+  });
+
   ipcMain.handle('app:version', () => app.getVersion());
   ipcMain.handle('tools:list', () => tools.list());
   ipcMain.handle('tools:open', (_e, id) => {
@@ -477,5 +520,6 @@ app.on('before-quit', () => {
   store.flush();
   postit.flush();
   calculator.flush();
+  shelf.flush();
   require('./window-watcher')._stop();
 });

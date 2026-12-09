@@ -141,4 +141,37 @@ api.on('launcher:update-badge', (v) => {
   badge.hidden = !v;
 });
 
+/* ---------- soltar coisas no ícone: vão para a Prateleira ---------- */
+const overCore = (e) => Math.hypot(e.clientX - window.innerWidth / 2, e.clientY - window.innerHeight / 2) <= ICON_R + 6;
+let dropTimer = null;
+function setDropping(v) {
+  body.classList.toggle('dropping', v);
+}
+document.addEventListener('dragover', (e) => {
+  if (body.classList.contains('expanded') || !overCore(e) || !DropCollect.accepts(e.dataTransfer)) {
+    setDropping(false);
+    return;
+  }
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  setDropping(true);
+  clearTimeout(dropTimer);
+  dropTimer = setTimeout(() => setDropping(false), 400);
+});
+document.addEventListener('dragleave', () => setDropping(false));
+document.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  setDropping(false);
+  if (body.classList.contains('expanded') || !overCore(e)) return;
+  const payload = await DropCollect.collect(e.dataTransfer);
+  const r = await api.invoke('launcher:drop', payload);
+  if (r && r.added) {
+    body.classList.add('dropped');
+    setTimeout(() => body.classList.remove('dropped'), 700);
+  }
+});
+api.on('launcher:drop-hover', (v) => {
+  if (!v) setDropping(false);
+});
+
 renderTools();

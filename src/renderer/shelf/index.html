@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline';" />
+  <title>Prateleira</title>
+  <link rel="stylesheet" href="shelf.css" />
+</head>
+<body class="dark">
+  <header id="bar">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M3 19h18"/><path d="M5 9V5h5v4M13 9V3h5v6M6 19v-6h4v6M14 19v-7l4-1 1 8"/></svg>
+    <b>Prateleira</b>
+    <span class="spacer"></span>
+    <div id="all" draggable="true" title="Arraste daqui para levar todos os arquivos de uma vez" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h11v11"/><path d="M5 8h11v12H5z"/></svg>
+      <span>Tudo</span>
+    </div>
+    <button id="gear" title="Configurações e como usar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.8l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.17 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.2 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.83 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button id="close" title="Fechar (os itens continuam guardados)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <main id="list" tabindex="0"></main>
+
+  <div id="empty" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>
+    <p><b>Solte aqui</b> arquivos, fotos, textos ou links</p>
+    <p class="muted">ou cole com Ctrl+V</p>
+  </div>
+
+  <div id="dropzone" hidden><span>Soltar na prateleira</span></div>
+
+  <footer id="foot">
+    <span id="sum"></span>
+    <span id="toast"></span>
+    <button id="clear" class="soft" hidden>Esvaziar</button>
+  </footer>
+
+  <aside id="panel" hidden>
+    <div class="panel-head">
+      <b>Configurações</b>
+      <button id="panelClose" title="Fechar">✕</button>
+    </div>
+    <div class="group">
+      <label>Depois de arrastar um item para fora</label>
+      <div class="seg" id="afterDrag">
+        <button data-v="keep">Manter</button><button data-v="remove">Tirar da prateleira</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Soltar coisas no ícone do canivete</label>
+      <div class="seg" id="iconDrop">
+        <button data-v="on">Guarda aqui</button><button data-v="off">Desligado</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Onde abrir</label>
+      <div class="seg" id="place">
+        <button data-v="icon">Ao lado do ícone</button><button data-v="last">Onde deixei</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Tema</label>
+      <div class="seg" id="theme">
+        <button data-v="dark">Escuro</button><button data-v="light">Claro</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Transparência</label>
+      <input id="opacity" type="range" min="0.4" max="1" step="0.05" />
+    </div>
+    <details>
+      <summary>Como usar</summary>
+      <ul class="help">
+        <li><b>Guardar:</b> arraste arquivos, fotos, textos ou links para cá, ou para o ícone do canivete. Ctrl+V também cola.</li>
+        <li><b>Levar:</b> navegue até o destino (outra pasta, e-mail, WhatsApp, site) e arraste o item da prateleira para lá.</li>
+        <li><b>Vários de uma vez:</b> Ctrl+clique ou Shift+clique para escolher e arraste um deles; ou use <b>Tudo</b> no topo.</li>
+        <li><b>Duplo clique</b> abre o item. Delete tira os escolhidos. Os arquivos originais nunca são apagados.</li>
+        <li>Fechar a prateleira não perde nada: ela volta como estava.</li>
+      </ul>
+    </details>
+    <button id="clearMissing" class="link" hidden>Tirar da lista os arquivos que sumiram</button>
+  </aside>
+
+  <script src="../../shared/shelf-logic.js"></script>
+  <script src="../shared/drop-collect.js"></script>
+  <script src="../shared/tip.js"></script>
+  <script src="shelf.js"></script>
+</body>
+</html>

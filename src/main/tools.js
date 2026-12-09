@@ -11,6 +11,7 @@ const postit = require('./tools/postit');
 const sentinel = require('./tools/sentinel');
 const translator = require('./tools/translator');
 const calculator = require('./tools/calculator');
+const shelf = require('./tools/shelf');
 
 const tools = [
   {
@@ -48,6 +49,13 @@ const tools = [
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M5 3h11l3 3v15H5z"/><path d="M8 8h6M8 12h3M8 16h3M14 12h2M14 16h2"/></svg>`,
     module: calculator
+  },
+  {
+    id: 'shelf',
+    name: 'Prateleira',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9h18M3 19h18"/><path d="M5 9V5h5v4M13 9V3h5v6M6 19v-6h4v6M14 19v-7l4-1 1 8"/></svg>`,
+    module: shelf
   }
 ];
 

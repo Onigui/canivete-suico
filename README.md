@@ -61,6 +61,14 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - `salario = 3.500` guarda um valor; `total`, `média` e `anterior` usam as linhas de cima; `# Título` ou linha vazia separam os blocos.
 - Várias folhas (menu no topo), salvas sozinhas em `calculos.json`. ⚙️: tema escuro/claro/papel, letra, casas decimais, transparência, exemplos.
 
+### Ferramenta: Prateleira 🗄
+
+- Um lugar para **soltar coisas enquanto você navega até o destino**: arquivos, pastas, fotos (inclusive arrastadas do navegador), textos e links. Ctrl+V também cola (arquivos copiados, prints e textos).
+- Também dá para **soltar direto no ícone do canivete**: ele acende, guarda e a prateleira aparece ao lado, sem roubar o foco.
+- Depois, **arraste da prateleira para o destino** (outra pasta, e-mail, WhatsApp, site). Ctrl/Shift+clique escolhe vários; **Tudo** leva todos os arquivos de uma vez.
+- Duplo clique abre; botões para mostrar na pasta, copiar e tirar. Os arquivos originais nunca são apagados (a prateleira guarda só o caminho).
+- Os itens ficam salvos em `prateleira.json` e voltam ao abrir. ⚙️: manter ou tirar o item depois de arrastar, ligar/desligar o soltar no ícone, onde abrir, tema e transparência.
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).

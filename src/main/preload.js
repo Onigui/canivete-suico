@@ -1,5 +1,5 @@
 'use strict';
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 // Só esses canais podem ser usados pelas telas.
 const INVOKE = new Set([
@@ -21,14 +21,30 @@ const INVOKE = new Set([
   'sentinel:view-page', 'sentinel:hello',
   'translate:window-at', 'translate:selected', 'translate:cancel-select', 'translate:copy', 'translate:again', 'translate:close',
   'translate:open-settings', 'translate:close-settings', 'translate:update', 'translate:get-settings', 'translate:hello',
-  'calc:get', 'calc:set-text', 'calc:new-sheet', 'calc:select', 'calc:rename', 'calc:delete-sheet', 'calc:settings', 'calc:copy', 'calc:close', 'calc:example', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
+  'calc:get', 'calc:set-text', 'calc:new-sheet', 'calc:select', 'calc:rename', 'calc:delete-sheet', 'calc:settings', 'calc:copy', 'calc:close', 'calc:example',
+  'shelf:get', 'shelf:drop', 'shelf:paste', 'shelf:remove', 'shelf:clear', 'shelf:clear-missing', 'shelf:after-drag', 'shelf:open-item',
+  'shelf:reveal', 'shelf:copy', 'shelf:icon', 'shelf:settings', 'shelf:close', 'launcher:drop', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state', 'shelf:state', 'launcher:drop-hover']);
+const SEND = new Set(['shelf:drag-out']);
 
 contextBridge.exposeInMainWorld('canivete', {
   invoke(channel, ...args) {
     if (!INVOKE.has(channel)) throw new Error(`Canal não permitido: ${channel}`);
     return ipcRenderer.invoke(channel, ...args);
+  },
+  // Arraste para fora precisa ser imediato (durante o "dragstart"), por isso é send e não invoke.
+  send(channel, ...args) {
+    if (!SEND.has(channel)) throw new Error(`Canal não permitido: ${channel}`);
+    ipcRenderer.send(channel, ...args);
+  },
+  /** Caminho real de um arquivo solto do Explorer ('' se veio do navegador sem caminho). */
+  pathForFile(file) {
+    try {
+      return webUtils.getPathForFile(file) || '';
+    } catch {
+      return '';
+    }
   },
   on(channel, cb) {
     if (!EVENTS.has(channel)) throw new Error(`Evento não permitido: ${channel}`);

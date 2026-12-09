@@ -113,3 +113,8 @@ body.expanded #rays { opacity: 1; transform: scale(1) rotate(0); }
 .tool:hover .label { opacity: 1; }
 body.expanded .tool { opacity: 1; pointer-events: auto; }
 body.collapsed .tool { pointer-events: none; }
+
+/* soltando algo no ícone (vai para a Prateleira) */
+body.dropping #core { transform: translate(-50%, -50%) scale(1.22); filter: drop-shadow(0 0 10px #f7c948) drop-shadow(0 0 3px #f7c948); }
+body.dropped #core { animation: gulp 0.6s ease; }
+@keyframes gulp { 0% { transform: translate(-50%, -50%) scale(1.22); } 40% { transform: translate(-50%, -50%) scale(0.88); } 100% { transform: translate(-50%, -50%) scale(1); } }

@@ -25,7 +25,7 @@
 | 2 | 0.3.x | **Sentinela de tela**: marca uma área da tela e avisa quando ela mudar; vigia sites em segundo plano | 🧪 Em teste (0.3.2) |
 | 3 | 0.4.0 | **Tradutor no lugar**: marca qualquer área da tela e a tradução aparece por cima do texto original, no mesmo lugar | ✅ Aprovada (0.4.1) |
 | 4 | 0.5.0 | **Calculadora de rascunho**: bloco onde cada linha faz a conta sozinha (porcentagem, datas, horas, R$) | 🧪 Em teste (0.5.0) |
-| 5 | 0.6.0 | **Prateleira**: solta arquivos e textos ao lado do ícone enquanto navega até o destino | ⏳ Aguardando OK |
+| 5 | 0.6.0 | **Prateleira**: solta arquivos e textos ao lado do ícone enquanto navega até o destino | 🧪 Em teste (0.6.0) |
 | 6 | 0.7.0 | **Salvar a mesa**: guarda e reabre janelas, abas e pastas de um ambiente de trabalho | ⏳ Aguardando OK |
 | 7 | 0.8.0 | **Cerca de foco**: cortina suave sobre programas e sites que distraem, durante o foco | ⏳ Aguardando OK |
 | 8 | — | **Gravador de passo a passo**: guia com prints numerados de cada clique | ⏳ Aguardando OK |

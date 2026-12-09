@@ -2,6 +2,13 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.6.0] - 2026-12-09
+
+- Nova ferramenta: **Prateleira** 🗄 (raio novo do sol). Solte arquivos, fotos, textos ou links nela enquanto navega até o destino e depois arraste de lá para onde quiser.
+- Dá para **soltar direto no ícone do canivete**: ele acende, guarda e a prateleira aparece ao lado.
+- Escolha vários com Ctrl/Shift+clique ou leve tudo de uma vez pelo botão **Tudo**. Ctrl+V cola arquivos copiados, prints e textos.
+- Os itens ficam guardados mesmo fechando; os arquivos originais nunca são apagados.
+
 ## [0.5.1] - 2026-12-09
 
 - O sol agora fica **completo**: as ferramentas se distribuem por igual em volta do ícone.
