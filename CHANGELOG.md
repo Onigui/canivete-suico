@@ -2,6 +2,12 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.3.2] - 2026-12-09
+
+- Corrigido: a janela da Sentinela de página abria toda preta. Agora o site abre direto numa janela comum, com a barra "Marcar a área" flutuando por cima.
+- Corrigido: a etiqueta da Sentinela podia aparecer vazia (sem nome e sem situação) e mostrar botões que deviam estar escondidos.
+- Saídas de emergência: Esc fecha a janela da página; "Encerrar todas as Sentinelas" no menu do ícone (botão direito).
+
 ## [0.3.1] - 2026-12-08
 
 - **Sentinela de página:** marcou uma área num site? A Sentinela abre a página no navegador interno dela, invisível, e vigia ali. Funciona com a sua aba **em segundo plano, fechada ou com o navegador minimizado**. Se o site pedir login, entre uma vez na janela da página e ele fica salvo.

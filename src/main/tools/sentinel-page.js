@@ -9,11 +9,11 @@
  * 2) startMonitor: carrega a página numa janela invisível do mesmo tamanho e compara a área marcada.
  */
 const path = require('path');
-const { BrowserWindow, WebContentsView, session, screen } = require('electron');
+const { BrowserWindow, session, screen } = require('electron');
 const S = require('../../shared/sentinel-logic');
 
 const PARTITION = 'persist:sentinela';
-const BAR_H = 52; // barra de cima da janela de marcar
+const BAR_H = 52; // barra flutuante da janela de marcar
 const WARMUP_MS = 3000; // espera a página "assentar" depois de carregar
 
 let sessionReady = false;
@@ -32,76 +32,128 @@ function pageSession() {
 
 /* ---------------- janela para marcar a área na página ---------------- */
 
+const BAR_W = 640;
+
 /**
+ * Abre o SITE direto numa janela comum (sem nada embutido, que no Windows pode ficar preto)
+ * e uma barra pequena flutuando no topo com "Marcar a área / Recarregar / Cancelar".
  * @param s sentinela
- * @param opts { url, bounds (onde abrir), onMarkRequest(viewScreenRect), onClose() }
+ * @param opts { url, bounds (onde abrir), onClose() }
  */
 function openMarker(s, opts) {
   closeMarker(s);
   const b = opts.bounds || { width: 1200, height: 820 };
   const area = screen.getDisplayMatching(b.x != null ? b : screen.getPrimaryDisplay().bounds).workArea;
-  const width = Math.min(Math.max(b.width || 1200, 640), area.width);
-  const height = Math.min(Math.max((b.height || 820) + BAR_H, 480), area.height);
-  const win = new BrowserWindow({
+  const width = Math.min(Math.max(b.width || 1200, 700), area.width);
+  const height = Math.min(Math.max(b.height || 820, 480), area.height);
+  const host = (() => {
+    try {
+      return new URL(opts.url).host;
+    } catch {
+      return '';
+    }
+  })();
+  const pageWin = new BrowserWindow({
     width,
     height,
     x: b.x != null ? Math.max(area.x, Math.min(b.x, area.x + area.width - width)) : undefined,
     y: b.y != null ? Math.max(area.y, Math.min(b.y, area.y + area.height - height)) : undefined,
-    title: 'Sentinela de página — marque a área',
+    title: `Sentinela de página — ${host || 'marque a área'}`,
     autoHideMenuBar: true,
-    backgroundColor: '#1d1f24',
+    backgroundColor: '#ffffff',
     show: false,
-    webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+    webPreferences: { session: pageSession(), backgroundThrottling: false, contextIsolation: true, sandbox: true }
   });
-  win.setMenu(null);
-  win.setAlwaysOnTop(true, 'floating');
-  win.loadFile(path.join(__dirname, '..', '..', 'renderer', 'sentinel-page', 'index.html'), { query: { id: s.id } });
-
-  const view = new WebContentsView({ webPreferences: { session: pageSession(), backgroundThrottling: false } });
-  win.contentView.addChildView(view);
-  const fit = () => {
-    const [w, h] = win.getContentSize();
-    view.setBounds({ x: 0, y: BAR_H, width: w, height: Math.max(0, h - BAR_H) });
-  };
-  fit();
-  win.on('resize', fit);
-  view.webContents.setAudioMuted(true);
-  view.webContents.setWindowOpenHandler(({ url }) => {
-    view.webContents.loadURL(url); // links que abririam outra janela abrem aqui mesmo
+  pageWin.setMenu(null);
+  const wc = pageWin.webContents;
+  wc.setAudioMuted(true);
+  wc.setWindowOpenHandler(({ url }) => {
+    wc.loadURL(url); // links que abririam outra janela abrem aqui mesmo
     return { action: 'deny' };
   });
-  view.webContents.loadURL(opts.url).catch(() => {});
-  const sendUrl = () => {
-    if (!win.isDestroyed()) win.webContents.send('sentinel-page:url', view.webContents.getURL());
-  };
-  view.webContents.on('did-navigate', sendUrl);
-  view.webContents.on('did-navigate-in-page', sendUrl);
+  wc.on('page-title-updated', (e) => e.preventDefault()); // mantém o título da Sentinela
+  wc.on('before-input-event', (_e, input) => {
+    if (input.type === 'keyDown' && input.key === 'Escape') closeMarker(s); // saída de emergência
+  });
 
-  win.once('ready-to-show', () => {
-    win.show();
+  // barra flutuante (fica por cima da página e acompanha a janela)
+  const bar = new BrowserWindow({
+    width: BAR_W,
+    height: BAR_H,
+    parent: pageWin,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: true,
+    show: false,
+    backgroundColor: '#1d1f24',
+    webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+  });
+  bar.loadFile(path.join(__dirname, '..', '..', 'renderer', 'sentinel-page', 'index.html'), { query: { id: s.id } });
+  const placeBar = () => {
+    if (pageWin.isDestroyed() || bar.isDestroyed()) return;
+    const cb = pageWin.getContentBounds();
+    const w = Math.min(BAR_W, cb.width - 16);
+    bar.setBounds({ x: Math.round(cb.x + (cb.width - w) / 2), y: cb.y + 8, width: w, height: BAR_H });
+  };
+  pageWin.on('move', placeBar);
+  pageWin.on('resize', placeBar);
+  pageWin.on('minimize', () => !bar.isDestroyed() && bar.hide());
+  pageWin.on('restore', () => {
+    placeBar();
+    if (!bar.isDestroyed()) bar.showInactive();
+  });
+
+  const sendUrl = () => {
+    if (!bar.isDestroyed()) bar.webContents.send('sentinel-page:url', wc.getURL());
+  };
+  wc.on('did-navigate', sendUrl);
+  wc.on('did-navigate-in-page', sendUrl);
+  wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
+    if (isMain && code !== -3 && !bar.isDestroyed()) bar.webContents.send('sentinel-page:url', `Não consegui abrir: ${url} (${desc})`);
+  });
+
+  pageWin.once('ready-to-show', () => {
+    pageWin.show();
+    placeBar();
+  });
+  bar.once('ready-to-show', () => {
+    placeBar();
+    bar.showInactive();
     sendUrl();
   });
-  win.on('closed', () => {
-    if (s.marker && s.marker.win === win) s.marker = null;
+  // se a página demorar para "ficar pronta", mostra a janela assim mesmo
+  setTimeout(() => {
+    if (!pageWin.isDestroyed() && !pageWin.isVisible()) {
+      pageWin.show();
+      placeBar();
+    }
+  }, 2500);
+  pageWin.on('closed', () => {
+    if (!bar.isDestroyed()) bar.destroy();
+    if (s.marker && s.marker.win === pageWin) s.marker = null;
     if (opts.onClose) opts.onClose();
   });
-  s.marker = { win, view };
+  wc.loadURL(opts.url).catch(() => {});
+  s.marker = { win: pageWin, bar };
   return s.marker;
 }
 
-/** Retângulo da página (área do site, sem a barra) na tela, para a sobreposição de marcar. */
+/** Retângulo da página na tela (área do site), para a sobreposição de marcar. */
 function viewScreenRect(s) {
   if (!s.marker || s.marker.win.isDestroyed()) return null;
-  const cb = s.marker.win.getContentBounds();
-  const vb = s.marker.view.getBounds();
-  return { x: cb.x + vb.x, y: cb.y + vb.y, width: vb.width, height: vb.height };
+  return s.marker.win.getContentBounds();
 }
 
 /** Converte a área marcada (na tela) para coordenadas da página e guarda endereço, tamanho e rolagem. */
 async function captureMark(s, screenRect) {
   const vr = viewScreenRect(s);
   if (!vr) return null;
-  const wc = s.marker.view.webContents;
+  const wc = s.marker.win.webContents;
   let scroll = [0, 0];
   try {
     scroll = await wc.executeJavaScript('[window.scrollX, window.scrollY]');
@@ -118,12 +170,21 @@ async function captureMark(s, screenRect) {
 }
 
 function reloadMarker(s) {
-  if (s.marker && !s.marker.win.isDestroyed()) s.marker.view.webContents.reload();
+  if (s.marker && !s.marker.win.isDestroyed()) s.marker.win.webContents.reload();
+}
+
+/** Esconde a barra enquanto o usuário marca a área (para ela não atrapalhar). */
+function setBarVisible(s, v) {
+  if (!s.marker || s.marker.bar.isDestroyed()) return;
+  if (v) s.marker.bar.showInactive();
+  else s.marker.bar.hide();
 }
 
 function closeMarker(s) {
-  if (s.marker && !s.marker.win.isDestroyed()) s.marker.win.destroy();
+  const m = s.marker;
   s.marker = null;
+  if (m && !m.win.isDestroyed()) m.win.destroy();
+  if (m && m.bar && !m.bar.isDestroyed()) m.bar.destroy();
 }
 
 /* ---------------- vigilância invisível ---------------- */
@@ -227,4 +288,4 @@ function stopMonitor(s) {
   s.monitor = null;
 }
 
-module.exports = { openMarker, viewScreenRect, captureMark, reloadMarker, closeMarker, startMonitor, resetMonitor, stopMonitor, PARTITION };
+module.exports = { openMarker, viewScreenRect, captureMark, reloadMarker, closeMarker, setBarVisible, startMonitor, resetMonitor, stopMonitor, PARTITION };

@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root { --bg: #1d1f24; --panel: #262930; --line: #343842; --text: #e9eaee; --muted: #9aa0ab; --accent: #f7c948; }
 html, body { background: var(--bg); color: var(--text); font: 13px/1.4 'Segoe UI', system-ui, sans-serif; height: 100%; }

@@ -52,11 +52,23 @@ app.whenReady().then(async () => {
   const [s] = [...sentinel._all().values()];
   assert(s && s.kind === 'page' && s.status === 'marking', 'área no navegador vira Sentinela de página');
   assert(s.marker && !s.marker.win.isDestroyed(), 'abre a janela da página para marcar a área');
-  fs.writeFileSync(path.join(out, 'p1-marcar.png'), (await s.marker.win.webContents.capturePage()).toPNG());
+  assert(s.marker.bar && s.marker.bar.isVisible(), 'barra "Marcar a área" flutuando por cima');
+  const pageImg = await s.marker.win.webContents.capturePage();
+  fs.writeFileSync(path.join(out, 'p1-pagina.png'), pageImg.toPNG());
+  const px = pageImg.resize({ width: 50 }).toBitmap();
+  let bright = 0;
+  for (let i = 0; i < px.length; i += 4) bright += (px[i] + px[i + 1] + px[i + 2]) / 3;
+  assert(bright / (px.length / 4) > 120, 'o site aparece na janela (não fica preta)');
+  fs.writeFileSync(path.join(out, 'p1-barra.png'), (await s.marker.bar.webContents.capturePage()).toPNG());
+  const chipText = await s.win.webContents.executeJavaScript(`document.getElementById('name').textContent + ' | ' + document.getElementById('status').textContent`);
+  assert(/127\.0\.0\.1/.test(chipText) && /marque/.test(chipText), `etiqueta com nome e situação: "${chipText}"`);
+  const eyeShown = await s.win.webContents.executeJavaScript(`getComputedStyle(document.getElementById('view')).display !== 'none'`);
+  assert(eyeShown, 'botão 👁 aparece na sentinela de página');
 
   // 2) "Marcar a área" e arrasta sobre o contador (que está em 20+h1 ≈ y 80..170 da página)
   await invoke('sentinel-page:mark', s.id);
   await wait(800);
+  assert(!s.marker.bar.isVisible(), 'barra some enquanto marca a área');
   const vr = page.viewScreenRect(s);
   await invoke('sentinel:selected', { x: vr.x + 15, y: vr.y + 75, width: 240, height: 110 });
   await wait(1500);

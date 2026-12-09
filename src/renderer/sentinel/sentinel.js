@@ -259,6 +259,9 @@ api.on('sentinel:config', (c) => {
   }
   check();
 });
+// pede a configuração ao terminar de carregar (caso o primeiro aviso tenha chegado antes de estarmos prontos)
+api.invoke('sentinel:hello', id);
+
 api.on('sentinel:flash', () => {
   const f = $('frame');
   f.classList.remove('flash');

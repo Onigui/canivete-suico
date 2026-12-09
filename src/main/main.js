@@ -188,6 +188,9 @@ function buildMenu() {
       submenu: tools.list().map((t) => ({ label: t.name, click: () => tools.open(t.id) }))
     },
     { label: 'Central de notas (Post-it)', click: () => postit.openCentral() },
+    ...(sentinel.count()
+      ? [{ label: `Encerrar todas as Sentinelas (${sentinel.count()})`, click: () => { sentinel.cancelSelect(); sentinel.close(); } }]
+      : []),
     { type: 'separator' },
     {
       label: updateAvailable ? '⬆ Atualização disponível — instalar' : 'Verificar atualizações',
@@ -321,6 +324,7 @@ function registerIpc() {
   ipcMain.handle('sentinel:toggle', (_e, id) => sentinel.toggle(id));
   ipcMain.handle('sentinel:capture-failed', (_e, id) => sentinel.captureFailed(id));
   ipcMain.handle('sentinel:view-page', (_e, id) => sentinel.viewPage(id));
+  ipcMain.handle('sentinel:hello', (_e, id) => sentinel.hello(id));
   ipcMain.handle('sentinel-page:mark', (_e, id) => sentinel.markPage(id));
   ipcMain.handle('sentinel-page:reload', (_e, id) => sentinel.reloadPage(id));
   ipcMain.handle('sentinel-page:cancel', (_e, id) => sentinel.cancelPage(id));

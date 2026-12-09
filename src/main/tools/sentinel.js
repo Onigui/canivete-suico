@@ -95,6 +95,10 @@ function cancelSelect() {
   for (const w of overlays) if (alive(w)) w.destroy();
   overlays = [];
   if (selecting && !selecting.pageFor) watcher.release('sentinel-select');
+  if (selecting && selecting.pageFor) {
+    const ps = sentinels.get(selecting.pageFor.id);
+    if (ps) page.setBarVisible(ps, true); // volta a barra da página (Esc na marcação)
+  }
   selecting = null;
 }
 
@@ -670,7 +674,9 @@ module.exports = {
   markPage: (id) => {
     const s = sentinels.get(id);
     const r = s && page.viewScreenRect(s);
-    if (r) startSelect(null, { id, bounds: r });
+    if (!r) return;
+    page.setBarVisible(s, false); // a barra não pode ficar por cima da área a marcar
+    startSelect(null, { id, bounds: r });
   },
   reloadPage: (id) => {
     const s = sentinels.get(id);
@@ -690,5 +696,11 @@ module.exports = {
   openSettings,
   closeSettings,
   reassertTop,
+  /** A etiqueta pede a configuração quando termina de carregar (não depende do momento do aviso). */
+  hello: (id) => {
+    const s = sentinels.get(id);
+    if (s) sendConfig(s, { reset: true });
+  },
+  count: () => sentinels.size,
   _all: () => sentinels
 };

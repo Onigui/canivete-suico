@@ -6,10 +6,11 @@
   <title>Sentinela de página</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 52px; background: #1d1f24; color: #e9eaee; font: 13px/1.3 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
-    #bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid #343842; }
+    html, body { height: 52px; border-radius: 10px; background: #1d1f24; color: #e9eaee; font: 13px/1.3 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    #bar { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #f7c948; border-radius: 10px; -webkit-app-region: no-drag; }
+    [hidden] { display: none !important; }
     .eye { font-size: 18px; }
-    #text { flex: 1; min-width: 0; }
+    #text { flex: 1; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #text b { color: #f7c948; }
     #url { display: block; color: #9aa0ab; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     button { font: inherit; border-radius: 7px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
@@ -22,7 +23,7 @@
   <div id="bar">
     <span class="eye">👁</span>
     <div id="text">
-      Se o site pedir, <b>faça login</b> e role até a parte que quer vigiar. Depois clique em <b>Marcar a área</b>.
+      <b>Faça login</b> se o site pedir e role até a parte a vigiar. Depois: <b>Marcar a área</b>.
       <span id="url"></span>
     </div>
     <button id="reload" class="ghost" title="Recarregar a página">↻</button>
