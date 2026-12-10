@@ -43,6 +43,10 @@ if (!app.requestSingleInstanceLock()) {
 
 app.setAppUserModelId('com.onigui.canivetesuico');
 
+// Corretor ortográfico: no Windows o Electron usa o corretor do sistema, que só tem os idiomas instalados
+// no Windows (muitas vezes só inglês). Usa o dicionário do próprio Chromium, com português sempre disponível.
+app.commandLine.appendSwitch('disable-features', 'WinUseBrowserSpellChecker');
+
 // quando uma janela de configuração/Central aparece ou ganha foco, ela vai para a frente na hora
 app.on('browser-window-created', (_e, w) => {
   const raiseSoon = () => setTimeout(raiseDialogs, 50);
@@ -456,6 +460,25 @@ function registerIpc() {
   ipcMain.handle('postit:close-settings', () => postit.closeSettings());
 }
 
+/**
+ * Dicionário de português embutido no instalador: copia para a pasta onde o Chromium procura
+ * (userData/Dictionaries), assim o corretor funciona sem baixar nada e sem pacote de idioma do Windows.
+ */
+function installDictionary() {
+  try {
+    const name = 'pt-BR-3-0.bdic';
+    const src = app.isPackaged ? path.join(process.resourcesPath, 'dict', name) : path.join(__dirname, '..', '..', 'build', 'dict', name);
+    const dir = path.join(app.getPath('userData'), 'Dictionaries');
+    const dst = path.join(dir, name);
+    if (!fs.existsSync(src)) return;
+    if (fs.existsSync(dst) && fs.statSync(dst).size === fs.statSync(src).size) return;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(src, dst);
+  } catch (e) {
+    console.error('Corretor: não copiou o dicionário', e);
+  }
+}
+
 /* ---------------- Ciclo de vida ---------------- */
 
 // Autoteste do leitor de texto no app instalado: "Canivete Suíço.exe --selftest-ocr" (usado para diagnóstico)
@@ -476,11 +499,14 @@ if (process.argv.includes('--selftest-ocr')) {
   });
 } else app.whenReady().then(async () => {
   store.load();
-  // corretor ortográfico em português (e inglês) nas notas
+  // corretor ortográfico das notas: só português do Brasil (dicionário próprio, baixado uma vez e guardado)
+  installDictionary();
   try {
-    require('electron').session.defaultSession.setSpellCheckerLanguages(['pt-BR', 'en-US']);
-  } catch {
-    /* idioma indisponível: usa o padrão do Windows */
+    const ses = require('electron').session.defaultSession;
+    ses.setSpellCheckerEnabled(true);
+    ses.setSpellCheckerLanguages(['pt-BR']);
+  } catch (e) {
+    console.error('Corretor: português indisponível', e);
   }
   registerIpc();
   await dm.refreshMonitors();

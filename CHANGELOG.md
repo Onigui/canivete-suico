@@ -2,6 +2,10 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.6.1] - 2026-12-10
+
+- Corretor do Post-it agora sugere correções **em português**. O dicionário vem junto com o programa: não depende dos idiomas instalados no Windows nem de internet.
+
 ## [0.6.0] - 2026-12-09
 
 - Nova ferramenta: **Prateleira** 🗄 (raio novo do sol). Solte arquivos, fotos, textos ou links nela enquanto navega até o destino e depois arraste de lá para onde quiser.
