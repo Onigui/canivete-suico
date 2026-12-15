@@ -21,15 +21,18 @@ $psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true; $psi.Redirect
 $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
 $p = [Diagnostics.Process]::Start($psi)
 $lines = New-Object Collections.Generic.List[string]
+$script:pending = $null
 function ReadUntil([string]$pattern, [int]$ms) {
   $deadline = [DateTime]::Now.AddMilliseconds($ms)
   while ([DateTime]::Now -lt $deadline) {
-    $t = $p.StandardOutput.ReadLineAsync()
+    if ($script:pending -eq $null) { $script:pending = $p.StandardOutput.ReadLineAsync() }
     $left = [Math]::Max(1, ($deadline - [DateTime]::Now).TotalMilliseconds)
-    if (-not $t.Wait([int]$left)) { return $null }
-    if ($t.Result -eq $null) { return $null }
-    $lines.Add($t.Result); Write-Host "  <- $($t.Result)"
-    if ($t.Result -match $pattern) { return $t.Result }
+    if (-not $script:pending.Wait([int]$left)) { return $null } # a leitura continua pendente para a próxima chamada
+    $line = $script:pending.Result
+    $script:pending = $null
+    if ($line -eq $null) { return $null }
+    $lines.Add($line); Write-Host "  <- $line"
+    if ($line -match $pattern) { return $line }
   }
   return $null
 }
