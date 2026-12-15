@@ -1,0 +1,21 @@
+name: Verificar no Windows
+
+# Testa as partes que só existem no Windows (gravador de passo a passo) numa máquina Windows de verdade.
+# Não publica nada.
+on:
+  push:
+    paths:
+      - 'src/main/native/**'
+      - 'scripts/check-recorder.ps1'
+      - '.github/workflows/check-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  gravador:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gravador de passo a passo (ganchos, print, teclas)
+        shell: powershell
+        run: ./scripts/check-recorder.ps1
