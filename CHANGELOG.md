@@ -2,6 +2,11 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.7.1] - 2026-12-15
+
+- O nome de cada ferramenta no sol aparece **sempre inteiro**: nomes compridos quebram em duas linhas e o nome procura um lugar livre perto do botão, sem sair da tela.
+- Com o ícone num canto da tela, as ferramentas passam a usar **duas voltas** quando não cabem numa só, em vez de ficarem umas por cima das outras.
+
 ## [0.7.0] - 2026-12-15
 
 - Nova ferramenta: **Gravador de passo a passo** ⏺ (raio novo do sol). Clique em **Gravar novo guia** e faça a tarefa: cada clique e atalho vira um passo numerado com o print do momento do clique e uma frase pronta ("Clique no botão "Salvar" em Bloco de Notas").

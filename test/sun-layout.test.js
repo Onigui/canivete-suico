@@ -43,3 +43,20 @@ test('no canto, os raios esticam para os botões não encostarem', () => {
   const meio = L.layout(5, null);
   assert.strictEqual(meio.radius, 105, 'no meio da tela fica no tamanho normal');
 });
+
+test('canto com muitas ferramentas: duas voltas, sem encostar e tudo dentro da tela', () => {
+  const sp = { left: 1800, right: 56, up: 900, down: 56 };
+  for (const n of [7, 8]) {
+    const r = L.layout(n, sp);
+    assert.strictEqual(r.points.length, n);
+    assert.strictEqual(r.rings, 2, `${n} ferramentas no canto usam duas voltas`);
+    assert.ok(L.minDist(r.points) >= 54, `${n}: sem encostar (${Math.round(L.minDist(r.points))}px)`);
+    for (const p of r.points) {
+      const x = p.r * Math.cos(p.a);
+      const y = p.r * Math.sin(p.a);
+      assert.ok(x + 27 <= 56 && y + 27 <= 56 && p.r + 27 <= 150, 'botão inteiro na tela e na janela do sol');
+    }
+  }
+  const meio = L.layout(7, null);
+  assert.ok(!meio.rings && meio.points.every((p) => p.r === 105), 'no meio da tela continua uma volta só');
+});

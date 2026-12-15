@@ -39,15 +39,17 @@ function toolLayout(n) {
 async function renderTools() {
   const tools = await api.invoke('tools:list');
   toolsEl.innerHTML = '';
-  const { angles, radius } = toolLayout(tools.length);
+  const { points } = toolLayout(tools.length);
   tools.forEach((t, i) => {
-    const angle = angles[i];
+    const { a: angle, r: radius } = points[i];
     const x = Math.cos(angle) * radius;
     const y = Math.sin(angle) * radius;
     const btn = document.createElement('button');
     btn.className = 'tool' + (t.open ? ' open' : '');
-    btn.title = t.name;
-    btn.innerHTML = `${t.icon}<span class="label">${t.name}</span>`;
+    btn.setAttribute('aria-label', t.name);
+    btn.innerHTML = t.icon;
+    btn.addEventListener('mouseenter', () => showTip(t.name, btn));
+    btn.addEventListener('mouseleave', hideTip);
     btn.dataset.x = x;
     btn.dataset.y = y;
     btn.style.transitionDelay = `${i * 30}ms`;
@@ -58,6 +60,60 @@ async function renderTools() {
     toolsEl.appendChild(btn);
   });
   positionTools();
+}
+
+/* ---------- nome da ferramenta: perto do ícone central, sempre inteiro dentro da janela e da tela ---------- */
+const tip = document.getElementById('tip');
+/**
+ * Testa vários lugares (em volta do botão apontado e do ícone central) e escolhe o que não cobre
+ * botões, fica inteiro na janela do sol e na tela, e está mais perto do botão.
+ */
+function showTip(name, btn) {
+  tip.textContent = name;
+  tip.hidden = false;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const s = space || { left: 1e4, right: 1e4, up: 1e4, down: 1e4 };
+  const box = {
+    l: Math.max(4, W / 2 - s.left + 4),
+    t: Math.max(4, H / 2 - s.up + 4),
+    r: Math.min(W - 4, W / 2 + s.right - 4),
+    b: Math.min(H - 4, H / 2 + s.down - 4)
+  };
+  const rects = [...toolsEl.children].map((b) => ({ el: b, r: b.getBoundingClientRect() }));
+  rects.push({ el: core, r: core.getBoundingClientRect() });
+  const me = btn.getBoundingClientRect();
+  const mx = (me.left + me.right) / 2;
+  const my = (me.top + me.bottom) / 2;
+  const cands = [];
+  const g = 4;
+  for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    let x = dx === 0 ? mx - w / 2 : dx > 0 ? me.right + g : me.left - g - w;
+    let y = dy === 0 ? my - h / 2 : dy > 0 ? me.bottom + g : me.top - g - h;
+    cands.push([x, y]);
+  }
+  cands.push([W / 2 - w / 2, H / 2 + ICON_R + 8], [W / 2 - w / 2, H / 2 - ICON_R - 8 - h]);
+  const overlap = (a, b) => Math.max(0, Math.min(a.r, b.right) - Math.max(a.l, b.left)) * Math.max(0, Math.min(a.b, b.bottom) - Math.max(a.t, b.top));
+  let best = null;
+  for (let [x, y] of cands) {
+    // empurra para dentro da área visível
+    x = Math.min(Math.max(x, box.l), box.r - w);
+    y = Math.min(Math.max(y, box.t), box.b - h);
+    const rr = { l: x, t: y, r: x + w, b: y + h };
+    let cost = 0;
+    for (const o of rects) cost += overlap(rr, o.r) * (o.el === btn ? 20 : 1);
+    if (x < box.l - 0.5 || y < box.t - 0.5 || x + w > box.r + 0.5 || y + h > box.b + 0.5) cost += 1e6;
+    cost += Math.hypot(x + w / 2 - mx, y + h / 2 - my) * 0.5;
+    if (!best || cost < best.cost) best = { x, y, cost };
+  }
+  tip.style.left = `${Math.round(best.x)}px`;
+  tip.style.top = `${Math.round(best.y)}px`;
+}
+function hideTip() {
+  tip.classList.remove('show');
+  tip.hidden = true;
 }
 
 function positionTools() {
@@ -71,6 +127,7 @@ function setUiExpanded(v, freeSpace) {
   if (v) space = freeSpace || null;
   body.classList.toggle('expanded', v);
   body.classList.toggle('collapsed', !v);
+  if (!v) hideTip();
   if (v) renderTools();
   else positionTools();
 }

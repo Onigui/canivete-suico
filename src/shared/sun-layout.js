@@ -68,22 +68,67 @@
     return min;
   }
 
+  /** O botão cabe inteiro na tela neste ângulo/raio? */
+  function fitsAt(a, r, space, half = 31) {
+    if (!space) return true;
+    const x = r * Math.cos(a);
+    const y = r * Math.sin(a);
+    return x + half <= space.right && -x + half <= space.left && y + half <= space.down && -y + half <= space.up;
+  }
+
+  /** Menor distância entre botões dados por { a, r }. */
+  function minDist(points) {
+    let min = Infinity;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const p = points[i];
+        const q = points[j];
+        min = Math.min(min, Math.hypot(p.r * Math.cos(p.a) - q.r * Math.cos(q.a), p.r * Math.sin(p.a) - q.r * Math.sin(q.a)));
+      }
+    }
+    return min;
+  }
+
+  const topFirst = (p, q) => Math.sin(p.a) - Math.sin(q.a) || Math.cos(p.a) - Math.cos(q.a);
+
   /**
-   * Escolhe também o comprimento dos raios: se no raio normal os botões ficariam encostados
-   * (canto da tela, muitas ferramentas), estica os raios até o máximo que cabe na janela do sol.
+   * Posição de cada ferramenta ({ a: ângulo, r: raio } em points; angles/radius da volta principal).
+   * 1) uma volta no raio normal; 2) se encostar, estica os raios até o limite da janela do sol;
+   * 3) se ainda encostar (canto da tela com muitas ferramentas), usa duas voltas intercaladas.
    */
-  function layout(n, space, { radius = 105, maxRadius = 123, button = 54 } = {}) {
+  function layout(n, space, { radius = 105, maxRadius = 123, button = 54, innerRadii = [66, 72, 78] } = {}) {
     let best = null;
     for (let r = radius; r <= maxRadius; r += 6) {
       const angles = toolAngles(n, space, r);
       const gap = n > 1 ? minGap(angles, r) : Infinity;
       if (!best || gap > best.gap) best = { angles, radius: r, gap };
-      if (gap >= button + 8) return { angles, radius: r };
+      if (gap >= button + 8) return { angles, radius: r, points: angles.map((a) => ({ a, r })) };
     }
-    return { angles: best.angles, radius: best.radius };
+    const single = { angles: best.angles, radius: best.radius, points: best.angles.map((a) => ({ a, r: best.radius })) };
+    if (n < 3 || best.gap >= button + 2) return single;
+
+    // duas voltas: a de fora no raio máximo, a de dentro deslocada para ficar entre os botões de fora
+    let two = null;
+    for (let k = 1; k <= Math.floor(n / 2); k++) {
+      const outer = toolAngles(n - k, space, maxRadius).map((a) => ({ a, r: maxRadius }));
+      for (const ri of innerRadii) {
+        const base = toolAngles(k, space, ri);
+        for (let off = -24; off <= 24; off += 2) {
+          const inner = base.map((a) => ({ a: a + off * DEG, r: ri }));
+          if (!inner.every((p) => fitsAt(p.a, p.r, space))) continue;
+          const pts = outer.concat(inner);
+          const gap = minDist(pts);
+          if (!two || gap > two.gap + 0.5) two = { pts, gap, outer: outer.map((p) => p.a) };
+        }
+      }
+    }
+    if (!two || two.gap <= best.gap) return single;
+    // ordem: de cima para baixo, a volta de fora primeiro
+    const pts = two.pts.filter((p) => p.r === maxRadius).sort(topFirst).concat(two.pts.filter((p) => p.r !== maxRadius).sort(topFirst));
+    return { angles: two.outer, radius: maxRadius, points: pts, rings: 2 };
   }
 
-  const api = { toolAngles, minGap, layout };
+  const api = { toolAngles, minGap, minDist, layout };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SunLayout = api;
 })(typeof window !== 'undefined' ? window : globalThis);
