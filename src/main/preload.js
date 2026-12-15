@@ -23,9 +23,11 @@ const INVOKE = new Set([
   'translate:open-settings', 'translate:close-settings', 'translate:update', 'translate:get-settings', 'translate:hello',
   'calc:get', 'calc:set-text', 'calc:new-sheet', 'calc:select', 'calc:rename', 'calc:delete-sheet', 'calc:settings', 'calc:copy', 'calc:close', 'calc:example',
   'shelf:get', 'shelf:drop', 'shelf:paste', 'shelf:remove', 'shelf:clear', 'shelf:clear-missing', 'shelf:after-drag', 'shelf:open-item',
-  'shelf:reveal', 'shelf:copy', 'shelf:icon', 'shelf:settings', 'shelf:close', 'launcher:drop', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
+  'shelf:reveal',
+  'steps:list', 'steps:get', 'steps:image', 'steps:save', 'steps:delete', 'steps:start', 'steps:bar', 'steps:export', 'steps:reveal',
+  'steps:settings', 'steps:pin', 'steps:close', 'shelf:copy', 'shelf:icon', 'shelf:settings', 'shelf:close', 'launcher:drop', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state', 'shelf:state', 'launcher:drop-hover']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state', 'shelf:state', 'steps:rec', 'steps:show', 'launcher:drop-hover']);
 const SEND = new Set(['shelf:drag-out']);
 
 contextBridge.exposeInMainWorld('canivete', {

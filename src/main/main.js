@@ -11,6 +11,7 @@ const sentinel = require('./tools/sentinel');
 const translator = require('./tools/translator');
 const calculator = require('./tools/calculator');
 const shelf = require('./tools/shelf');
+const steps = require('./tools/steps');
 const updater = require('./updater');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
@@ -147,6 +148,7 @@ function createLauncher() {
     translator.reassertTop();
     calculator.reassertTop();
     shelf.reassertTop();
+    steps.reassertTop();
     raiseDialogs(); // configurações e Central sempre na frente das ferramentas
   }, 3000);
 }
@@ -305,6 +307,22 @@ function setBadge(v) {
 /* ---------------- IPC ---------------- */
 
 function registerIpc() {
+  // Gravador de passo a passo
+  ipcMain.handle('steps:list', () => steps.listGuides());
+  ipcMain.handle('steps:get', (_e, id) => steps.readGuide(id));
+  ipcMain.handle('steps:image', (_e, id, file) => steps.image(id, file));
+  ipcMain.handle('steps:save', (_e, patch) => steps.saveGuide(patch || {}));
+  ipcMain.handle('steps:delete', (_e, id) => steps.deleteGuide(id));
+  ipcMain.handle('steps:start', () => steps.start());
+  ipcMain.handle('steps:bar', (_e, action) => steps.barAction(action));
+  ipcMain.handle('steps:export', (_e, id, kind, html) => steps.exportGuide(id, kind, html));
+  ipcMain.handle('steps:reveal', (_e, p) => {
+    if (typeof p === 'string' && require('fs').existsSync(p)) require('electron').shell.showItemInFolder(p);
+  });
+  ipcMain.handle('steps:settings', (_e, patch) => steps.updateSettings(patch || {}));
+  ipcMain.handle('steps:pin', (_e, on) => steps.setPinned(on));
+  ipcMain.handle('steps:close', () => steps.close());
+
   // Prateleira
   ipcMain.handle('shelf:get', () => shelf.state());
   ipcMain.handle('shelf:drop', (_e, payload) => shelf.addDropped(payload || {}));
@@ -547,5 +565,6 @@ app.on('before-quit', () => {
   postit.flush();
   calculator.flush();
   shelf.flush();
+  steps.shutdown();
   require('./window-watcher')._stop();
 });

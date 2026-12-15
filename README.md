@@ -69,6 +69,14 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - Duplo clique abre; botões para mostrar na pasta, copiar e tirar. Os arquivos originais nunca são apagados (a prateleira guarda só o caminho).
 - Os itens ficam salvos em `prateleira.json` e voltam ao abrir. ⚙️: manter ou tirar o item depois de arrastar, ligar/desligar o soltar no ícone, onde abrir, tema e transparência.
 
+### Ferramenta: Gravador de passo a passo ⏺
+
+- **Gravar novo guia** → contagem de 3 s → faça a tarefa normalmente. Cada clique vira um passo com o **print do instante do clique**, um marcador no lugar clicado e uma frase pronta em português (o Windows informa o nome do botão, campo, aba ou item clicado).
+- Também registra clique duplo, botão direito, arrastar (com seta), Enter/Tab/Esc/F1–F12 e atalhos como Ctrl+C. O texto digitado **não** é gravado; o passo só diz "e digite o texto".
+- Barrinha no topo, que não aparece nos prints: pausar/continuar (**Ctrl+Alt+G**), capturar a tela sem clicar, **Concluir**, descartar.
+- No guia: textos editáveis, observações, subir/descer/tirar passos e recorte por guia (**janela**, **tela inteira** ou **zoom no clique**). Exporta **PDF** (dois passos por página A4) ou **HTML** (uma página com as imagens dentro).
+- Guias salvos em `guias/` na pasta do app. ⚙️: registrar teclas ou só cliques, contagem, recorte padrão e cor do marcador.
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).

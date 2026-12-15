@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Gravando passo a passo</title>
+  <link rel="stylesheet" href="bar.css" />
+</head>
+<body>
+  <div id="pill" class="countdown">
+    <span id="dot"></span>
+    <div id="info">
+      <b id="status">Começa em 3…</b>
+      <span id="sub">Clique normalmente; cada clique vira um passo</span>
+    </div>
+    <button id="snap" title="Capturar a tela agora (sem clicar)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+    <button id="pause" title="Pausar (Ctrl+Alt+G)">
+      <svg id="icoPause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M7 5l12 7-12 7z"/></svg>
+    </button>
+    <button id="finish" class="primary" title="Concluir e abrir o guia">Concluir</button>
+    <button id="discard" title="Descartar esta gravação">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <script src="bar.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline';" />
+  <title>Gravador de passo a passo</title>
+  <link rel="stylesheet" href="steps.css" />
+</head>
+<body class="dark">
+  <header id="bar">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
+    <b>Gravador de passo a passo</b>
+    <span class="spacer"></span>
+    <button id="pin" class="on" title="Sempre por cima (clique para soltar)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>
+    </button>
+    <button id="gear" title="Configurações e como usar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.8l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.17 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.2 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.83 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button id="close" title="Fechar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <!-- início: gravar e guias salvos -->
+  <section id="home">
+    <div class="hero">
+      <button id="record" class="rec"><span class="recdot"></span>Gravar novo guia</button>
+      <p class="muted">Faça a tarefa normalmente: cada clique e atalho vira um passo com print. No fim, ajuste os textos e exporte em PDF.</p>
+    </div>
+    <h3 id="savedTitle">Meus guias</h3>
+    <div id="guides"></div>
+    <p id="noGuides" class="muted center" hidden>Nenhum guia ainda.</p>
+  </section>
+
+  <!-- um guia aberto -->
+  <section id="guide" hidden>
+    <div class="tools">
+      <button id="back" class="soft" title="Voltar para Meus guias">‹ Meus guias</button>
+      <input id="title" maxlength="200" spellcheck="true" />
+      <div class="seg" id="mode" title="Como mostrar cada print">
+        <button data-v="window">Janela</button><button data-v="screen">Tela inteira</button><button data-v="zoom">Zoom no clique</button>
+      </div>
+      <button id="pdf" class="primary">Exportar PDF</button>
+      <button id="html" class="soft" title="Página única com as imagens, abre em qualquer navegador">HTML</button>
+    </div>
+    <div id="meta" class="muted"></div>
+    <div id="steps"></div>
+  </section>
+
+  <div id="toast" hidden></div>
+
+  <aside id="panel" hidden>
+    <div class="panel-head"><b>Configurações</b><button id="panelClose" title="Fechar">✕</button></div>
+    <div class="group">
+      <label>Registrar teclas especiais (Enter, Tab, Esc, F1–F12 e atalhos como Ctrl+C)</label>
+      <div class="seg" id="keys"><button data-v="on">Sim</button><button data-v="off">Só cliques</button></div>
+    </div>
+    <div class="group">
+      <label>Contagem de 3 segundos antes de começar</label>
+      <div class="seg" id="countdown"><button data-v="on">Sim</button><button data-v="off">Não</button></div>
+    </div>
+    <div class="group">
+      <label>Recorte padrão dos prints</label>
+      <div class="seg" id="defMode"><button data-v="window">Janela</button><button data-v="screen">Tela inteira</button><button data-v="zoom">Zoom</button></div>
+    </div>
+    <div class="group">
+      <label>Cor do marcador do clique</label>
+      <div class="colors" id="marker"></div>
+    </div>
+    <details>
+      <summary>Como usar</summary>
+      <ul class="help">
+        <li><b>Gravar novo guia</b>, espere a contagem e faça a tarefa normalmente. Cada clique vira um passo com o print do momento do clique.</li>
+        <li>A barrinha no topo mostra os passos. <b>Pausar</b> (ou Ctrl+Alt+G) para fazer algo que não deve entrar; a câmera captura a tela sem clicar.</li>
+        <li><b>Concluir</b> abre o guia: edite os textos, escreva observações, mude a ordem, tire passos e escolha o recorte (janela, tela inteira ou zoom).</li>
+        <li><b>Exportar PDF</b> para mandar a alguém, ou <b>HTML</b> para abrir no navegador.</li>
+        <li>O que você digita <b>não é gravado</b>: o guia só diz "digite o texto". Mas os prints mostram a tela, então cuidado com senhas e dados à vista.</li>
+      </ul>
+    </details>
+  </aside>
+
+  <script src="../../shared/steps-logic.js"></script>
+  <script src="../shared/tip.js"></script>
+  <script src="steps.js"></script>
+</body>
+</html>

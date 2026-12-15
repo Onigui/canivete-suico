@@ -26,14 +26,37 @@
 | 3 | 0.4.0 | **Tradutor no lugar**: marca qualquer área da tela e a tradução aparece por cima do texto original, no mesmo lugar | ✅ Aprovada (0.4.1) |
 | 4 | 0.5.0 | **Calculadora de rascunho**: bloco onde cada linha faz a conta sozinha (porcentagem, datas, horas, R$) | 🧪 Em teste (0.5.0) |
 | 5 | 0.6.0 | **Prateleira**: solta arquivos e textos ao lado do ícone enquanto navega até o destino | 🧪 Em teste (0.6.0) |
-| 6 | 0.7.0 | **Salvar a mesa**: guarda e reabre janelas, abas e pastas de um ambiente de trabalho | ⏳ Aguardando OK |
-| 7 | 0.8.0 | **Cerca de foco**: cortina suave sobre programas e sites que distraem, durante o foco | ⏳ Aguardando OK |
-| 8 | — | **Gravador de passo a passo**: guia com prints numerados de cada clique | ⏳ Aguardando OK |
-| 9 | — | **"Isso cabe?"**: objetos de anúncios em tamanho real na tela | ⏳ Aguardando OK |
-| 10 | — | **Gabarito de bancada**: parafuso, broca, pilha, aro de anel, bitola de fio e moeda | ⏳ Aguardando OK |
-| 11 | — | **Cortina de privacidade**: borra tudo menos a janela escolhida | ⏳ Aguardando OK |
-| 12 | — | **Mesa de luz**: luz branca forte com gabarito em tamanho real | ⏳ Aguardando OK |
-| 13 | — | **Contador de tempo grudado**: cronômetro fixado num programa ou site que conta o tempo de hoje | ⏳ Aguardando OK |
+| 6 | 0.7.0 | **Gravador de passo a passo**: cada clique e atalho vira um passo com print; guia editável que exporta em PDF ou HTML | 🧪 Em teste (0.7.0) |
+
+## Ideias na fila (o Guilherme decide na hora se cada uma entra)
+
+Desde 2026-12-15, a cada ferramenta nova Claude propõe a próxima e o Guilherme decide naquele momento se ela entra ou não no canivete.
+
+| Ideia | O que faz |
+|---|---|
+| **Salvar a mesa** | Guarda e reabre janelas, abas e pastas de um ambiente de trabalho |
+| **Cerca de foco** | Cortina suave sobre programas e sites que distraem, durante o foco |
+| **"Isso cabe?"** | Objetos de anúncios em tamanho real na tela |
+| **Gabarito de bancada** | Parafuso, broca, pilha, aro de anel, bitola de fio e moeda em tamanho real |
+| **Cortina de privacidade** | Borra tudo menos a janela escolhida |
+| **Mesa de luz** | Luz branca forte com gabarito em tamanho real |
+| **Contador de tempo grudado** | Cronômetro fixado num programa ou site que conta o tempo de hoje |
+| **Janela espelho** | Um pedaço de qualquer janela ao vivo numa janelinha flutuante |
+| **Leitor de QR e Pix na tela** | Lê QR da tela (abre link ou copia o Pix copia e cola) e gera QR de um texto/link para o celular |
+| **Prateleira → celular** | Botão com QR para baixar no celular os itens da Prateleira pela rede de casa |
+| **Transferidor e esquadro** | Mede ângulos e alinhamentos na tela |
+| **Leitor em voz alta** | Marca uma área e ela é lida em voz alta (usa o OCR do tradutor) |
+| **Respostas prontas por site** | Textos que você repete aparecem como barrinha só no site/programa certo |
+
+### Melhorias gerais na fila
+
+- Atalho configurável para cada ferramenta
+- Busca rápida (atalho → digita o nome da ferramenta → Enter)
+- Organizar o sol: ordem dos raios, esconder ferramentas, raio "Mais"
+- Ferramentas conversando entre si (tradução → Post-it, Calculadora → Prateleira, Prateleira → nota, aviso da Sentinela → área)
+- Aviso da Sentinela no celular (ntfy ou Telegram, grátis)
+- Indicadores no ícone (itens na Prateleira, Sentinela ativa)
+- Backup geral de todas as ferramentas
 
 ## Ideias guardadas para depois
 
@@ -44,6 +67,8 @@
 As ferramentas se distribuem por igual no círculo; perto da borda, ocupam todo o pedaço livre e os raios esticam se precisar. Elas só encavalam quando realmente não houver lugar. Se isso começar a acontecer com frequência (muitas ferramentas), entram as favoritas nos raios e um raio "Mais" com as demais.
 
 ## Histórico de decisões
+
+- **2026-12-15:** aprovadas todas as ideias novas (Janela espelho, QR/Pix, Prateleira → celular, Transferidor, Leitor em voz alta, Respostas prontas e as melhorias gerais); a ordem fixa acabou: a cada ferramenta o Guilherme decide na hora a próxima. Começamos pelo Gravador de passo a passo.
 
 - **2026-12-09:** novas ideias aprovadas (Tradutor no lugar, Calculadora de rascunho, Prateleira, Salvar a mesa, Cerca de foco); ordem: Tradutor primeiro, depois a sequência sugerida.
 - **2026-12-08:** Post-it aprovado; contas adiadas (Exportar/Importar cobre por enquanto); adicionado o Contador de tempo grudado; próxima fase: Sentinela de tela.

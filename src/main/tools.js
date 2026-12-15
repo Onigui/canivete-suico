@@ -12,6 +12,7 @@ const sentinel = require('./tools/sentinel');
 const translator = require('./tools/translator');
 const calculator = require('./tools/calculator');
 const shelf = require('./tools/shelf');
+const steps = require('./tools/steps');
 
 const tools = [
   {
@@ -56,6 +57,13 @@ const tools = [
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 9h18M3 19h18"/><path d="M5 9V5h5v4M13 9V3h5v6M6 19v-6h4v6M14 19v-7l4-1 1 8"/></svg>`,
     module: shelf
+  },
+  {
+    id: 'steps',
+    name: 'Gravador de passo a passo',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>`,
+    module: steps
   }
 ];
 

@@ -2,6 +2,13 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.7.0] - 2026-12-15
+
+- Nova ferramenta: **Gravador de passo a passo** ⏺ (raio novo do sol). Clique em **Gravar novo guia** e faça a tarefa: cada clique e atalho vira um passo numerado com o print do momento do clique e uma frase pronta ("Clique no botão "Salvar" em Bloco de Notas").
+- Barrinha discreta no topo (não aparece nos prints) com pausar (Ctrl+Alt+G), capturar a tela sem clicar, concluir e descartar.
+- No guia: edite os textos, escreva observações, mude a ordem, tire passos e escolha o recorte (janela, tela inteira ou zoom no clique). Exporte em **PDF** ou **HTML**.
+- O que você digita não é gravado: o guia só diz "digite o texto".
+
 ## [0.6.1] - 2026-12-10
 
 - Corretor do Post-it agora sugere correções **em português**. O dicionário vem junto com o programa: não depende dos idiomas instalados no Windows nem de internet.
