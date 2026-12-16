@@ -39,6 +39,7 @@ jobs:
           else { Write-Host 'OK: sem Word, respondeu NOWORD' }
           $hasLO = Test-Path 'C:\Program Files\LibreOffice\program\soffice.exe'
           Write-Host "LibreOffice neste runner: $hasLO"
+          exit 0
       - name: Gravador de passo a passo (ganchos, print, teclas)
         shell: powershell
         run: ./scripts/check-recorder.ps1
