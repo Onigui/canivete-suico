@@ -24,6 +24,9 @@ const INVOKE = new Set([
   'calc:get', 'calc:set-text', 'calc:new-sheet', 'calc:select', 'calc:rename', 'calc:delete-sheet', 'calc:settings', 'calc:copy', 'calc:close', 'calc:example',
   'shelf:get', 'shelf:drop', 'shelf:paste', 'shelf:remove', 'shelf:clear', 'shelf:clear-missing', 'shelf:after-drag', 'shelf:open-item',
   'shelf:reveal',
+  'docfill:get', 'docfill:add', 'docfill:pick', 'docfill:remove', 'docfill:rename', 'docfill:reveal', 'docfill:fields', 'docfill:generate',
+  'docfill:preview', 'docfill:cep', 'docfill:cnpj', 'docfill:ficha-save', 'docfill:ficha-get', 'docfill:ficha-delete', 'docfill:settings',
+  'docfill:outdir', 'docfill:opendir', 'docfill:pin', 'docfill:close',
   'steps:list', 'steps:get', 'steps:image', 'steps:save', 'steps:delete', 'steps:start', 'steps:bar', 'steps:export', 'steps:reveal',
   'steps:settings', 'steps:pin', 'steps:close', 'shelf:copy', 'shelf:icon', 'shelf:settings', 'shelf:close', 'launcher:drop', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
 ]);

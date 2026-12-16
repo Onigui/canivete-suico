@@ -77,6 +77,16 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - No guia: textos editáveis, observações, subir/descer/tirar passos e recorte por guia (**janela**, **tela inteira** ou **zoom no clique**). Exporta **PDF** (dois passos por página A4) ou **HTML** (uma página com as imagens dentro).
 - Guias salvos em `guias/` na pasta do app. ⚙️: registrar teclas ou só cliques, contagem, recorte padrão e cor do marcador.
 
+### Ferramenta: Preenchedor de documentos 📄
+
+- Solte modelos **.docx** com campos `{{assim}}` (também no cabeçalho e no rodapé). Eles ficam guardados na lista; marque um ou vários para preencher todos de uma vez.
+- O tipo do campo vem do nome (palavras inteiras: data, CPF, CNPJ, RG, CEP, telefone, e-mail, valor, endereço, bairro, cidade, estado) e pode ser trocado clicando nele. Máscaras e validação de CPF/CNPJ enquanto digita.
+- **CEP** (ViaCEP/BrasilAPI) e **CNPJ** (BrasilAPI/ReceitaWS) preenchem os campos do **mesmo grupo** (`{{contratante_cep}}` → `contratante_*`).
+- **Jeitos de escrever** depois de `|`: `reais` (R$ 1.500,00 (mil e quinhentos reais)), `extenso` (valor, número ou data), `sigla` (estado), `titulo`, `maiusculo`, `minusculo`. **Partes opcionais** com `{{#parte}}…{{/parte}}`.
+- **Fichas**: guarde os dados de um bloco e use em qualquer bloco depois. Histórico de valores como sugestão.
+- MAIÚSCULAS por campo (botão AA), pré-visualização, nome do arquivo com `{modelo}` e `{{campos}}`, pasta de saída, abrir a pasta e/ou mandar para a Prateleira depois de gerar.
+- Tudo offline (docxtemplater, PizZip e mammoth dentro do app). Dados em `documentos.json` e modelos em `documentos/modelos`.
+
 #### Como o tamanho real é garantido
 
 1. O programa lê o **EDID** do monitor (o tamanho físico em mm gravado de fábrica) e calcula quantos pixels há em cada milímetro, já levando em conta a escala do Windows (100%, 125%, 150%...).

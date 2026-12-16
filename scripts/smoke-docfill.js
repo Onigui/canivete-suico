@@ -1,0 +1,182 @@
+'use strict';
+// Teste do Preenchedor de documentos: soltar modelos, campos/tipos/grupos, máscaras, CEP/CNPJ (respostas simuladas),
+// maiúsculas por campo, parte opcional, pré-visualização, gerar (conteúdo conferido no .docx), fichas e reabrir.
+const { app, BrowserWindow, ipcMain } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const PizZip = require('pizzip');
+const out = process.env.SMOKE_OUT || path.join(os.tmpdir(), 'canivete-smoke');
+fs.mkdirSync(out, { recursive: true });
+let errors = 0;
+app.on('web-contents-created', (_e, wc) => wc.on('console-message', (_ev, l, m) => { if (l >= 2 && !/Security Warning/.test(m)) { errors++; console.log('[console]', m); } }));
+require('../src/main/main.js');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const invoke = (ch, ...a) => ipcMain._invokeHandlers.get(ch)({}, ...a);
+const assert = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) errors++; };
+setTimeout(() => { console.log('FALHOU (tempo esgotado)'); app.exit(1); }, 120000);
+const FX = path.join(__dirname, '..', 'test', 'fixtures');
+
+function docText(file, part = 'word/document.xml') {
+  const xml = new PizZip(fs.readFileSync(file)).file(part).asText();
+  return xml.replace(/<w:tab\/>/g, '\t').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
+
+app.whenReady().then(async () => {
+  await wait(2500);
+  // CEP/CNPJ sem internet no teste: respostas simuladas no formato real dos serviços
+  ipcMain.removeHandler('docfill:cep');
+  ipcMain.handle('docfill:cep', (_e, cep) => ({ address: require('../src/shared/docfill-logic').fromViaCep({ cep: '18600-000', logradouro: 'Rua Amando de Barros', bairro: 'Centro', localidade: 'Botucatu', uf: 'SP', _pedido: cep }) }));
+  ipcMain.removeHandler('docfill:cnpj');
+  ipcMain.handle('docfill:cnpj', () => ({ company: require('../src/shared/docfill-logic').fromBrasilApi({ cnpj: '11222333000181', razao_social: 'ACME COMERCIO LTDA', nome_fantasia: 'ACME', descricao_situacao_cadastral: 'ATIVA', municipio: 'BAURU', uf: 'SP', cep: '17010000', logradouro: 'DAS FLORES', descricao_tipo_de_logradouro: 'RUA', numero: '10' }) }));
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-'));
+  await invoke('docfill:settings', { outDir, openAfter: false });
+
+  assert((await invoke('tools:list')).some((t) => t.id === 'docfill' && t.name === 'Preenchedor de documentos'), 'Preenchedor aparece como raio do sol');
+  await invoke('tools:open', 'docfill');
+  await wait(1300);
+  const W = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes('/docfill/'));
+  const js = (c) => W().webContents.executeJavaScript(c);
+  assert(!!W() && (await js(`!document.getElementById('empty').hidden`)), 'abre na tela "Solte seus modelos"');
+  fs.writeFileSync(path.join(out, 'd1-vazio.png'), (await W().webContents.capturePage()).toPNG());
+
+  // soltar dois .docx de verdade na janela (sem caminho, como vindo do navegador) + um quebrado pelo caminho
+  const b64 = (f) => fs.readFileSync(path.join(FX, f)).toString('base64');
+  await js(`(() => {
+    const dt = new DataTransfer();
+    const mk = (b, n) => new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n);
+    dt.items.add(mk('${b64('contrato.docx')}', 'Contrato.docx'));
+    dt.items.add(mk('${b64('recibo.docx')}', 'Recibo.docx'));
+    document.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  })()`);
+  await wait(1500);
+  const names = await js(`[...document.querySelectorAll('#tpls .nm')].map(e => e.textContent)`);
+  assert(names.join() === 'Contrato,Recibo', `modelos soltos entram na biblioteca (${names})`);
+  assert(await js(`!document.getElementById('form').hidden`), 'formulário aparece com os modelos marcados');
+  const blocks = await js(`[...document.querySelectorAll('.bhead h3')].map(e => e.textContent)`);
+  assert(blocks.join('|') === 'Contratante|Contratada|Outros campos', `blocos por grupo (${blocks.join(' | ')})`);
+  const types = await js(`Object.fromEntries([...document.querySelectorAll('.field')].map(c => [c.dataset.name, c.querySelector('.badge').textContent]))`);
+  assert(types.cargo === 'Texto' && types.candidata === 'Texto' && types.estado_civil === 'Texto' && types.hotel === 'Texto', 'cargo/candidata/estado civil/hotel continuam texto');
+  assert(types.data_assinatura === 'Data' && types.valor === 'Valor (R$)' && types.contratante_cpf === 'CPF' && types.numero_contrato === 'Texto', 'data, valor e CPF reconhecidos (inclusive campo do cabeçalho)');
+  assert(types.contratante_nome && types.observacao, 'campo quebrado pelo Word ("contratante_" + "nome") e com espaços ("{{ observacao }}") aparecem');
+  assert(await js(`!!document.querySelector('.cond') && document.querySelectorAll('.cond .field').length === 2`), 'parte opcional {{#tem_fiador}} vira caixinha com os 2 campos dentro');
+
+  const type = (name, v) => js(`(() => { const i = document.getElementById('f_${name}'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('blur')); return i.value; })()`);
+  assert((await type('contratante_cpf', '52998224726')) === '529.982.247-26', 'máscara do CPF');
+  assert(await js(`document.getElementById('f_contratante_cpf').classList.contains('bad')`), 'CPF com dígito errado fica vermelho');
+  await type('contratante_cpf', '52998224725');
+  assert(!(await js(`document.getElementById('f_contratante_cpf').classList.contains('bad')`)), 'CPF certo deixa de avisar');
+  await type('contratante_nome', 'joão da silva');
+  assert((await type('valor', '150000')) === '1.500,00', 'máscara de valor');
+  await type('data_assinatura', '2026-12-16');
+  const outTxt = await js(`[...document.querySelectorAll('.field')].filter(c => ['valor','data_assinatura'].includes(c.dataset.name)).map(c => c.querySelector('.fout').textContent).join(' || ')`);
+  console.log('  prévia:', outTxt);
+  assert(outTxt.includes('R$ 1.500,00 (mil e quinhentos reais)') && outTxt.includes('16 de dezembro de 2026'), 'mostra como o campo vai sair no documento');
+
+  // CEP completo busca sozinho e preenche só o grupo dele
+  await type('contratante_cep', '18600000');
+  await wait(600);
+  const v = (n) => js(`document.getElementById('f_${n}').value`);
+  assert((await v('contratante_cidade')) === 'Botucatu' && (await v('contratante_bairro')) === 'Centro' && (await v('contratante_endereco')) === 'Rua Amando de Barros', 'CEP preenche endereço, bairro e cidade do contratante');
+  assert((await v('contratada_cidade')) === '', 'CEP do contratante não mexe na contratada');
+  // CNPJ
+  await type('contratada_cnpj', '11222333000181');
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'contratada_cnpj').querySelector('.frow .soft').click()`);
+  await wait(600);
+  assert((await v('contratada_razao_social')) === 'ACME COMERCIO LTDA' && (await v('contratada_cidade')) === 'BAURU' && (await v('contratada_cep')) === '17010-000', 'CNPJ preenche razão social, cidade e CEP da contratada');
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'contratada_cnpj').querySelector('.lk').click()`);
+  await wait(150);
+  assert(await js(`!!document.querySelector('.details') && document.querySelector('.details').textContent.includes('ATIVA')`), '"Ver todos os dados" mostra o que a Receita trouxe');
+
+  // maiúsculas por campo e parte opcional
+  await type('observacao', 'Entregar na portaria');
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'observacao').querySelector('.upper').click()`);
+  await wait(300);
+  await js(`document.querySelector('.cond input[type=checkbox]').click()`);
+  await type('fiador_nome', 'maria souza');
+  await type('numero_contrato', '2026/015');
+  fs.writeFileSync(path.join(out, 'd2-form.png'), (await W().webContents.capturePage()).toPNG());
+
+  // pré-visualizar
+  await js(`document.getElementById('previewBtn').click()`);
+  await wait(1500);
+  const pv = await js(`({ open: !document.getElementById('prevModal').hidden, tabs: document.querySelectorAll('#ptabs button').length, html: document.getElementById('pframe').srcdoc })`);
+  assert(pv.open && pv.tabs === 2 && pv.html.includes('JOÃO DA SILVA') && pv.html.includes('mil e quinhentos reais'), 'pré-visualização com os 2 documentos preenchidos');
+  fs.writeFileSync(path.join(out, 'd3-previa.png'), (await W().webContents.capturePage()).toPNG());
+  await js(`document.getElementById('pClose').click()`);
+
+  // gerar: avisa dos vazios, "gerar mesmo assim"
+  await js(`(() => { const p = document.getElementById('pattern'); p.value = '{modelo} - {{contratante_nome}}'; p.dispatchEvent(new Event('input')); })()`);
+  await wait(700);
+  assert((await js(`document.getElementById('namePrev').textContent`)) === '→ Contrato - JOÃO DA SILVA.docx', 'mostra o nome que o arquivo vai ter');
+  await js(`document.getElementById('generate').click()`);
+  await wait(400);
+  const conf = await js(`({ open: !document.getElementById('confirm').hidden, n: document.querySelectorAll('#cList li').length, txt: document.getElementById('cList').textContent })`);
+  assert(conf.open && conf.txt.includes('Cargo: vazio') && !conf.txt.includes('Contratante › Nome'), `avisa os campos vazios antes de gerar (${conf.n})`);
+  await js(`document.getElementById('cGo').click()`);
+  await wait(2000);
+  const files = fs.readdirSync(outDir).sort();
+  assert(files.join() === 'Contrato - JOÃO DA SILVA.docx,Recibo - JOÃO DA SILVA.docx', `arquivos gerados com o nome escolhido (${files})`);
+  const txt = docText(path.join(outDir, files[0]));
+  const head = docText(path.join(outDir, files[0]), 'word/header1.xml');
+  console.log('  ' + txt.trim().split('\n').join('\n  '));
+  assert(txt.includes('CONTRATANTE: JOÃO DA SILVA, CPF 529.982.247-25, CEP 18600-000, RUA AMANDO DE BARROS, CENTRO, BOTUCATU/SP.'), 'contratante completo, estado como sigla');
+  assert(txt.includes('ACME COMERCIO LTDA, CNPJ 11.222.333/0001-81, CEP 17010-000, BAURU - SÃO PAULO.'), 'contratada completa, estado por extenso');
+  assert(txt.includes('Valor: R$ 1.500,00 (mil e quinhentos reais). Assinado em 16 de dezembro de 2026 (16/12/2026).'), 'valor e data nos dois formatos');
+  assert(txt.includes('Fiador: MARIA SOUZA'), 'parte opcional incluída');
+  assert(txt.includes('Observação: Entregar na portaria'), 'campo com maiúsculas desligadas sai como digitado');
+  assert(!txt.includes('{{') && !head.includes('{{'), 'nenhum {{campo}} sobrando');
+  assert(head.includes('2026/015') && head.includes('BOTUCATU'), 'cabeçalho preenchido');
+  assert(docText(path.join(outDir, files[1])).includes('Recibo de JOÃO DA SILVA – R$ 1.500,00 (mil e quinhentos reais) – 16/12/2026'), 'segundo modelo com os mesmos dados');
+
+  // de novo, mudando o nome e desligando a parte opcional: parte do modelo original (não "gasta")
+  await type('contratante_nome', 'pedro alves');
+  await js(`document.querySelector('.cond input[type=checkbox]').click()`);
+  await js(`document.getElementById('generate').click()`);
+  await wait(400);
+  await js(`document.getElementById('cGo').click()`);
+  await wait(1800);
+  const t2 = docText(path.join(outDir, 'Contrato - PEDRO ALVES.docx'));
+  assert(t2.includes('CONTRATANTE: PEDRO ALVES') && !t2.includes('Fiador'), 'segunda geração usa o modelo original (nome novo, parte opcional fora)');
+
+  // ficha: guardar o contratante e usar na contratada
+  await js(`[...document.querySelectorAll('.block')][0].querySelectorAll('.bhead .mini')[1].click()`);
+  await wait(200);
+  await js(`(() => { const i = document.querySelector('#pop input'); i.value = 'Cliente Pedro'; document.querySelector('#pop .primary').click(); })()`);
+  await wait(500);
+  assert((await js(`[...document.querySelectorAll('#fichas .nm')].map(e => e.textContent).join()`)) === 'Cliente Pedro', 'ficha guardada aparece na lateral');
+  await js(`document.querySelector('#fichas .item').click()`);
+  await wait(200);
+  const targets = await js(`[...document.querySelectorAll('#pop .opt')].map(b => b.textContent)`);
+  assert(targets[0] === 'Contratante' && targets.includes('Contratada'), `pergunta em qual bloco preencher (${targets.join(', ')})`);
+  await js(`[...document.querySelectorAll('#pop .opt')].find(b => b.textContent === 'Contratada').click()`);
+  await wait(400);
+  assert((await v('contratada_cidade')) === 'Botucatu' && (await v('contratada_cep')) === '18600-000', 'ficha do contratante preenche a contratada (mesmos nomes de campo)');
+
+  // trocar o tipo de um campo
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'hotel').querySelector('.badge').click()`);
+  await wait(150);
+  await js(`[...document.querySelectorAll('#pop .opt')].find(b => b.textContent === 'Telefone').click()`);
+  await wait(900);
+  assert((await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'hotel').querySelector('.badge').textContent`)) === 'Telefone', 'tipo do campo trocado na mão fica guardado');
+
+  // modelo com erro: avisa em português, os outros continuam
+  await invoke('docfill:add', { paths: [path.join(FX, 'quebrado.docx')] });
+  const st = await invoke('docfill:get');
+  const bad = st.templates.find((t) => t.name === 'quebrado');
+  const fr = require('../src/main/tools/docfill').fieldsFor([bad.id]);
+  console.log('  erro:', fr.templates[0].error);
+  assert(/não foi fechado/.test(fr.templates[0].error || '') && !/\{\{\{/.test(fr.templates[0].error), 'modelo com {{ sem fechar avisa em português');
+  await invoke('docfill:remove', bad.id);
+
+  // fechar e abrir: volta como estava
+  W().webContents.executeJavaScript(`setTimeout(() => document.getElementById('close').click(), 0)`).catch(() => {});
+  await wait(800);
+  await invoke('tools:open', 'docfill');
+  await wait(1800);
+  assert((await v('contratante_nome')) === 'pedro alves' && (await js(`document.querySelectorAll('#tpls input:checked').length`)) === 2, 'reabre com os modelos marcados e o que foi digitado');
+  fs.writeFileSync(path.join(out, 'd4-reaberto.png'), (await W().webContents.capturePage()).toPNG());
+
+  console.log(errors ? `FALHOU (${errors})` : 'TUDO OK');
+  app.exit(errors ? 1 : 0);
+});

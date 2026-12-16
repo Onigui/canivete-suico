@@ -26,6 +26,7 @@
 | 3 | 0.4.0 | **Tradutor no lugar**: marca qualquer área da tela e a tradução aparece por cima do texto original, no mesmo lugar | ✅ Aprovada (0.4.1) |
 | 4 | 0.5.0 | **Calculadora de rascunho**: bloco onde cada linha faz a conta sozinha (porcentagem, datas, horas, R$) | 🧪 Em teste (0.5.0) |
 | 5 | 0.6.0 | **Prateleira**: solta arquivos e textos ao lado do ícone enquanto navega até o destino | 🧪 Em teste (0.6.0) |
+| 7 | 0.8.0 | **Preenchedor de documentos** (a ferramenta de .docx do Guilherme, refeita dentro do canivete): modelos com {{campos}}, máscaras, CEP/CNPJ, grupos, fichas, valores por extenso | 🧪 Em teste (0.8.0) |
 | 6 | 0.7.0 | **Gravador de passo a passo**: cada clique e atalho vira um passo com print; guia editável que exporta em PDF ou HTML | 🧪 Em teste (0.7.0) |
 
 ## Ideias na fila (o Guilherme decide na hora se cada uma entra)
@@ -34,6 +35,9 @@ Desde 2026-12-15, a cada ferramenta nova Claude propõe a próxima e o Guilherme
 
 | Ideia | O que faz |
 |---|---|
+| **Preenchedor: lote** | Uma planilha (Excel/CSV) gera um documento por linha |
+| **Preenchedor: PDF** | Gerar PDF além do .docx (idêntico com o Word instalado) |
+| **Preenchedor: pegar da tela** | Marcar um CPF/CNPJ/endereço na tela e o campo é preenchido (OCR do Tradutor) |
 | **Salvar a mesa** | Guarda e reabre janelas, abas e pastas de um ambiente de trabalho |
 | **Cerca de foco** | Cortina suave sobre programas e sites que distraem, durante o foco |
 | **"Isso cabe?"** | Objetos de anúncios em tamanho real na tela |

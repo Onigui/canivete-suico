@@ -12,6 +12,7 @@ const translator = require('./tools/translator');
 const calculator = require('./tools/calculator');
 const shelf = require('./tools/shelf');
 const steps = require('./tools/steps');
+const docfill = require('./tools/docfill');
 const updater = require('./updater');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
@@ -307,6 +308,27 @@ function setBadge(v) {
 /* ---------------- IPC ---------------- */
 
 function registerIpc() {
+  // Preenchedor de documentos
+  ipcMain.handle('docfill:get', () => docfill.state());
+  ipcMain.handle('docfill:add', (_e, p) => docfill.addTemplates(p || {}));
+  ipcMain.handle('docfill:pick', () => docfill.pickTemplates());
+  ipcMain.handle('docfill:remove', (_e, id) => docfill.removeTemplate(id));
+  ipcMain.handle('docfill:rename', (_e, id, name) => docfill.renameTemplate(id, name));
+  ipcMain.handle('docfill:reveal', (_e, id) => docfill.revealTemplate(id));
+  ipcMain.handle('docfill:fields', (_e, ids) => docfill.fieldsFor(ids, { remember: true }));
+  ipcMain.handle('docfill:generate', (_e, p) => docfill.generate(p || {}));
+  ipcMain.handle('docfill:preview', (_e, p) => docfill.preview(p || {}));
+  ipcMain.handle('docfill:cep', (_e, cep) => docfill.lookupCep(cep));
+  ipcMain.handle('docfill:cnpj', (_e, cnpj) => docfill.lookupCnpj(cnpj));
+  ipcMain.handle('docfill:ficha-save', (_e, f) => docfill.saveFicha(f || {}));
+  ipcMain.handle('docfill:ficha-get', (_e, id) => docfill.getFicha(id));
+  ipcMain.handle('docfill:ficha-delete', (_e, id) => docfill.deleteFicha(id));
+  ipcMain.handle('docfill:settings', (_e, patch) => docfill.updateSettings(patch || {}));
+  ipcMain.handle('docfill:outdir', () => docfill.chooseOutDir());
+  ipcMain.handle('docfill:opendir', () => docfill.openOutDir());
+  ipcMain.handle('docfill:pin', (_e, on) => docfill.setPinned(on));
+  ipcMain.handle('docfill:close', () => docfill.close());
+
   // Gravador de passo a passo
   ipcMain.handle('steps:list', () => steps.listGuides());
   ipcMain.handle('steps:get', (_e, id) => steps.readGuide(id));
@@ -566,5 +588,6 @@ app.on('before-quit', () => {
   calculator.flush();
   shelf.flush();
   steps.shutdown();
+  docfill.flush();
   require('./window-watcher')._stop();
 });

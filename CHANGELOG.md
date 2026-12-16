@@ -2,6 +2,13 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.8.0] - 2026-12-16
+
+- Nova ferramenta: **Preenchedor de documentos** 📄 (raio novo do sol). É a ferramenta de preencher .docx, agora dentro do canivete, funcionando sem internet (só a busca de CEP e CNPJ usa a internet).
+- Tudo o que ela já fazia: vários modelos de uma vez, tipo automático do campo (data, CPF, CNPJ, RG, CEP, telefone, e-mail, endereço, bairro, cidade, estado), máscaras, validação de CPF/CNPJ, busca de CEP e de CNPJ, MAIÚSCULAS, pré-visualização e temas.
+- Novidades: **biblioteca de modelos** (ficam guardados), **fichas** (dados de um cliente ou empresa para preencher com um clique), **grupos** (`{{contratante_cep}}` preenche só o endereço do contratante), **valores e datas por extenso** (`{{valor|reais}}`, `{{data|extenso}}`, `{{estado|sigla}}`, `{{nome|titulo}}`), **partes opcionais** (`{{#tem_fiador}}…{{/tem_fiador}}`), campos no **cabeçalho e rodapé**, MAIÚSCULAS ligáveis por campo, tipo do campo trocável, **nome do arquivo** com campos e pasta escolhida, envio para a **Prateleira** e o que foi digitado guardado ao fechar.
+- Correções em relação à versão antiga: campos que o Word "quebra" por dentro agora são lidos certo; cargo, candidata, estado civil, hotel etc. não são mais confundidos com RG, data, estado e telefone; mudar um campo depois da pré-visualização agora muda o documento; dois CEPs no mesmo documento não se misturam; dá para gerar com campos vazios (com aviso); o modelo com erro explica o problema em português.
+
 ## [0.7.2] - 2026-12-16
 
 - App mais leve: o "vigia de janelas" (que faz o Post-it fixado aparecer junto da janela certa) agora é um programinha já compilado no instalador (**canivete-vigia.exe**, 10 KB). Antes ele rodava no PowerShell e recompilava código a cada início: eram 5 processos (PowerShell, compilador csc e cvtres, 2 Conhost) e uns 90 MB; agora é 1 processo de cerca de 17 MB, que começa em menos de um décimo do tempo.

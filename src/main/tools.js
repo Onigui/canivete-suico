@@ -13,6 +13,7 @@ const translator = require('./tools/translator');
 const calculator = require('./tools/calculator');
 const shelf = require('./tools/shelf');
 const steps = require('./tools/steps');
+const docfill = require('./tools/docfill');
 
 const tools = [
   {
@@ -64,6 +65,13 @@ const tools = [
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>`,
     module: steps
+  },
+  {
+    id: 'docfill',
+    name: 'Preenchedor de documentos',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/></svg>`,
+    module: docfill
   }
 ];
 
