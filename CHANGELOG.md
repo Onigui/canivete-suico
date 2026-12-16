@@ -2,6 +2,12 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.8.2] - 2026-12-16
+
+- Preenchedor de documentos: **PDF**. No rodapé, escolha **Word**, **PDF** ou **Word + PDF**.
+- Com o Microsoft Word instalado, o PDF é feito pelo próprio Word e fica idêntico ao documento. Sem Word, usa o LibreOffice (se houver). Sem nenhum dos dois, sai uma versão aproximada (texto e estrutura), com aviso.
+- As configurações mostram qual conversor este computador tem.
+
 ## [0.8.1] - 2026-12-16
 
 - Corrigido: na 0.8.0 o app não abria ("Cannot find module 'lodash'"); faltava uma peça da biblioteca de Word no instalador.
