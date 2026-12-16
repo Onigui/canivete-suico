@@ -27,7 +27,7 @@ const D = require('../../shared/docfill-logic');
 
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
 const RENDERER = path.join(__dirname, '..', '..', 'renderer');
-const DEFAULT_SETTINGS = { outDir: '', pattern: '{modelo}_preenchido', openAfter: true, toShelf: false, theme: 'dark', accent: '#4facfe', upper: {}, types: {} };
+const DEFAULT_SETTINGS = { outDir: '', pattern: '{modelo}_preenchido', format: 'docx', openAfter: true, toShelf: false, theme: 'dark', accent: '#4facfe', upper: {}, types: {} };
 
 let win = null;
 let data = null;
@@ -259,11 +259,13 @@ function render(t, fields, values) {
   return { buf: doc.getZip().generate({ type: 'nodebuffer', compression: 'DEFLATE' }), dataObj };
 }
 
-function uniquePath(dir, base) {
-  let p = path.join(dir, `${base}.docx`);
+/** Nome livre na pasta: "Contrato.docx", "Contrato (2).docx"... (vale para .docx e .pdf juntos) */
+function uniqueBase(dir, base, exts) {
+  const taken = (b) => exts.some((e) => fs.existsSync(path.join(dir, `${b}.${e}`)));
+  let b = base;
   let i = 2;
-  while (fs.existsSync(p)) p = path.join(dir, `${base} (${i++}).docx`);
-  return p;
+  while (taken(b)) b = `${base} (${i++})`;
+  return b;
 }
 
 function remember(fields, values) {
@@ -283,13 +285,17 @@ function remember(fields, values) {
  * Gera todos os modelos escolhidos. Devolve { files: [caminhos], errors: [] }.
  * Depois abre a pasta e/ou manda para a Prateleira, conforme as configurações.
  */
-function generate({ ids, values = {} } = {}) {
+async function generate({ ids, values = {} } = {}) {
   const d = load();
   const { fields, templates } = fieldsFor(ids);
   const outDir = d.settings.outDir || defaultOutDir();
   fs.mkdirSync(outDir, { recursive: true });
+  const format = ['docx', 'pdf', 'both'].includes(d.settings.format) ? d.settings.format : 'docx';
+  const exts = format === 'docx' ? ['docx'] : format === 'pdf' ? ['pdf'] : ['docx', 'pdf'];
   const files = [];
   const errors = [];
+  const pdfJobs = [];
+  const tmpDir = format === 'pdf' ? fs.mkdtempSync(path.join(require('os').tmpdir(), 'canivete-docs-')) : null;
   for (const info of templates) {
     const t = byId(info.id);
     if (info.error) {
@@ -298,14 +304,26 @@ function generate({ ids, values = {} } = {}) {
     }
     try {
       const { buf, dataObj } = render(t, fields, values);
-      const p = uniquePath(outDir, D.fileName(d.settings.pattern, t.name, dataObj));
-      fs.writeFileSync(p, buf);
-      files.push(p);
+      const base = uniqueBase(outDir, D.fileName(d.settings.pattern, t.name, dataObj), exts);
+      const docx = path.join(tmpDir || outDir, `${base}.docx`);
+      fs.writeFileSync(docx, buf);
+      if (format !== 'pdf') files.push(docx);
+      if (format !== 'docx') pdfJobs.push({ docx, pdf: path.join(outDir, `${base}.pdf`), name: info.name });
       t.used = new Date().toISOString();
     } catch (e) {
       errors.push(`${info.name}: ${friendlyError(e)}`);
     }
   }
+  let pdfEngine = null;
+  if (pdfJobs.length) {
+    const conv = await require('../pdf-convert').convert(pdfJobs.map(({ docx, pdf }) => ({ docx, pdf })));
+    pdfEngine = conv.engine;
+    conv.results.forEach((r, i) => {
+      if (r.ok) files.push(r.pdf);
+      else errors.push(`${pdfJobs[i].name} (PDF): ${r.error}`);
+    });
+  }
+  if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
   remember(fields, values);
   save();
   if (files.length) {
@@ -319,7 +337,7 @@ function generate({ ids, values = {} } = {}) {
     }
     if (d.settings.openAfter) shell.showItemInFolder(files[0]);
   }
-  return { files, errors, outDir };
+  return { files, errors, outDir, pdfEngine };
 }
 
 /** Pré-visualização: HTML de cada documento já preenchido (não salva nada). */
@@ -441,6 +459,7 @@ function updateSettings(patch = {}) {
   if (typeof patch.pattern === 'string') st.pattern = patch.pattern.slice(0, 200);
   if (typeof patch.outDir === 'string' && path.isAbsolute(patch.outDir)) st.outDir = patch.outDir;
   if (typeof patch.openAfter === 'boolean') st.openAfter = patch.openAfter;
+  if (['docx', 'pdf', 'both'].includes(patch.format)) st.format = patch.format;
   if (typeof patch.toShelf === 'boolean') st.toShelf = patch.toShelf;
   if (['dark', 'light'].includes(patch.theme)) st.theme = patch.theme;
   if (typeof patch.accent === 'string' && /^#[0-9a-f]{6}$/i.test(patch.accent)) st.accent = patch.accent;
@@ -535,7 +554,15 @@ function flush() {
   if (data) save(true);
 }
 
+/** Qual conversor de PDF existe neste computador (para mostrar nas configurações). */
+async function pdfEngine() {
+  const pc = require('../pdf-convert');
+  const e = await pc.detect();
+  return { engine: e, label: pc.LABEL[e] };
+}
+
 module.exports = {
+  pdfEngine,
   open, close, isOpen, state, addTemplates, pickTemplates, removeTemplate, renameTemplate, revealTemplate, fieldsFor, generate, preview,
   lookupCep, lookupCnpj, saveFicha, getFicha, deleteFicha, updateSettings, chooseOutDir, openOutDir, setPinned, reassertTop, flush,
   _render: render

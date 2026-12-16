@@ -10,6 +10,7 @@ on:
       - 'scripts/check-watcher.ps1'
       - 'scripts/build-native.ps1'
       - 'src/main/window-watcher.js'
+      - 'src/main/pdf-convert.js'
       - '.github/workflows/check-windows.yml'
   workflow_dispatch:
 
@@ -22,6 +23,22 @@ jobs:
       - name: Vigia de janelas (exe compilado e reserva PowerShell)
         shell: powershell
         run: ./scripts/check-watcher.ps1
+      - name: PDF pelo Word (script roda; sem Word responde NOWORD)
+        shell: powershell
+        run: |
+          $list = Join-Path $env:TEMP 'pdf-list.json'
+          $docx = (Resolve-Path 'test/fixtures/recibo.docx').Path
+          $pdf = Join-Path $env:TEMP 'recibo.pdf'
+          ConvertTo-Json @(@{ docx = $docx; pdf = $pdf }) | Set-Content -Encoding UTF8 $list
+          $out = & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File src/main/native/word-pdf.ps1 -List $list
+          $code = $LASTEXITCODE
+          Write-Host "saída: $out (código $code)"
+          $hasWord = Test-Path 'Registry::HKEY_CLASSES_ROOT\Word.Application\CurVer'
+          if ($hasWord) { if (-not (Test-Path $pdf)) { throw 'Word existe mas não gerou o PDF' } else { Write-Host 'OK: PDF pelo Word' } }
+          elseif ($out -notmatch 'NOWORD' -or $code -ne 3) { throw 'sem Word deveria responder NOWORD (código 3)' }
+          else { Write-Host 'OK: sem Word, respondeu NOWORD' }
+          $hasLO = Test-Path 'C:\Program Files\LibreOffice\program\soffice.exe'
+          Write-Host "LibreOffice neste runner: $hasLO"
       - name: Gravador de passo a passo (ganchos, print, teclas)
         shell: powershell
         run: ./scripts/check-recorder.ps1

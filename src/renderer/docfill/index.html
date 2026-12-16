@@ -59,6 +59,10 @@
         <button id="outDir" class="link" title="Trocar a pasta"></button>
         <button id="openDir" class="mini">Abrir pasta</button>
         <span class="sep"></span>
+        <div class="seg small-seg" id="format" title="Formato dos arquivos gerados">
+          <button data-v="docx">Word</button><button data-v="pdf">PDF</button><button data-v="both">Word + PDF</button>
+        </div>
+        <span class="sep"></span>
         <span class="muted">Nome</span>
         <input id="pattern" spellcheck="false" title="{modelo} = nome do modelo; {{campo}} = valor de um campo" />
         <span id="namePrev" class="muted small"></span>
@@ -94,6 +98,10 @@
       <label class="chk"><input type="checkbox" id="toShelf" /> Colocar na Prateleira (para arrastar para e-mail, WhatsApp…)</label>
     </div>
     <div class="group">
+      <label>PDF</label>
+      <span id="pdfEngine" class="small muted">Verificando…</span>
+    </div>
+    <div class="group">
       <label>Tema</label>
       <div class="seg" id="theme"><button data-v="dark">Escuro</button><button data-v="light">Claro</button></div>
     </div>
@@ -112,6 +120,7 @@
         <li><b>AA</b> em cada campo liga ou desliga as MAIÚSCULAS dele.</li>
         <li><b>Fichas:</b> "Guardar ficha" num bloco guarda aqueles dados; depois é só clicar na ficha para preencher (em qualquer bloco).</li>
         <li><b>Nome do arquivo:</b> use <code>{modelo}</code> e qualquer <code>{{campo}}</code>, por exemplo <code>{modelo} - {{contratante_nome}}</code>.</li>
+        <li><b>PDF:</b> escolha Word, PDF ou os dois no rodapé. Com o Microsoft Word instalado, o PDF sai idêntico ao do Word; sem ele, usa o LibreOffice; sem nenhum dos dois, sai uma versão aproximada.</li>
         <li>Para editar um modelo, use "mostrar na pasta" e abra no Word.</li>
       </ul>
     </details>

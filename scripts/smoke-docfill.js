@@ -139,6 +139,42 @@ app.whenReady().then(async () => {
   const t2 = docText(path.join(outDir, 'Contrato - PEDRO ALVES.docx'));
   assert(t2.includes('CONTRATANTE: PEDRO ALVES') && !t2.includes('Fiador'), 'segunda geração usa o modelo original (nome novo, parte opcional fora)');
 
+  // PDF: só PDF (sem sobrar .docx) e depois Word + PDF
+  await js(`document.querySelector('#format button[data-v="pdf"]').click()`);
+  await wait(300);
+  await type('contratante_nome', 'ana lima');
+  await js(`document.getElementById('generate').click()`);
+  await wait(400);
+  await js(`document.getElementById('cGo').click()`);
+  await wait(5000);
+  const pdfs = fs.readdirSync(outDir).filter((f) => f.includes('ANA LIMA'));
+  console.log('  arquivos:', pdfs.join(', '));
+  assert(pdfs.length === 2 && pdfs.every((f) => f.endsWith('.pdf')), 'formato PDF gera só PDFs');
+  const pdfTxt = require('child_process').execFileSync('pdftotext', [path.join(outDir, 'Contrato - ANA LIMA.pdf'), '-']).toString();
+  assert(pdfTxt.includes('ANA LIMA') && pdfTxt.includes('mil e quinhentos reais'), 'PDF com o texto preenchido');
+  const engine = await require('../src/main/pdf-convert').detect();
+  const toastTxt = await js(`document.getElementById('toast').textContent`);
+  console.log('  conversor:', engine, '| aviso:', toastTxt);
+  assert(engine === 'libreoffice' ? /LibreOffice/.test(toastTxt) : /aproximado/.test(toastTxt), 'aviso diz qual conversor fez o PDF');
+  // a versão aproximada (computador sem Word nem LibreOffice) também funciona
+  const ap = await require('../src/main/pdf-convert').convert([{ docx: path.join(outDir, 'Contrato - PEDRO ALVES.docx'), pdf: path.join(outDir, 'aproximado.pdf') }], { prefer: 'html' });
+  const apTxt = require('child_process').execFileSync('pdftotext', [path.join(outDir, 'aproximado.pdf'), '-']).toString();
+  assert(ap.engine === 'html' && ap.results[0].ok && apTxt.includes('PEDRO ALVES'), 'PDF aproximado (sem Word nem LibreOffice) com o texto');
+  await js(`document.querySelector('#format button[data-v="both"]').click()`);
+  await wait(300);
+  await js(`document.getElementById('generate').click()`);
+  await wait(400);
+  await js(`document.getElementById('cGo').click()`);
+  await wait(5000);
+  const both = fs.readdirSync(outDir).filter((f) => f.startsWith('Contrato - ANA LIMA (2)'));
+  assert(both.sort().join() === 'Contrato - ANA LIMA (2).docx,Contrato - ANA LIMA (2).pdf', `Word + PDF com o mesmo nome (${both.join(', ')})`);
+  await js(`document.querySelector('#format button[data-v="docx"]').click()`);
+  await js(`document.getElementById('gear').click()`);
+  await wait(800);
+  assert(new RegExp(engine === 'libreoffice' ? 'LibreOffice' : 'aproximado').test(await js(`document.getElementById('pdfEngine').textContent`)), 'configurações dizem qual conversor de PDF existe');
+  await js(`document.getElementById('panelClose').click()`);
+  await type('contratante_nome', 'pedro alves');
+
   // ficha: guardar o contratante e usar na contratada
   await js(`[...document.querySelectorAll('.block')][0].querySelectorAll('.bhead .mini')[1].click()`);
   await wait(200);

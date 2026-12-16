@@ -328,6 +328,7 @@ function registerIpc() {
   ipcMain.handle('docfill:opendir', () => docfill.openOutDir());
   ipcMain.handle('docfill:pin', (_e, on) => docfill.setPinned(on));
   ipcMain.handle('docfill:close', () => docfill.close());
+  ipcMain.handle('docfill:pdf-engine', () => docfill.pdfEngine());
 
   // Gravador de passo a passo
   ipcMain.handle('steps:list', () => steps.listGuides());

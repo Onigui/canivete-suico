@@ -670,7 +670,12 @@ async function generate(force) {
   try {
     const r = await api.invoke('docfill:generate', { ids: selected, values });
     st = await api.invoke('docfill:get');
-    if (r.files.length) toast(r.files.length === 1 ? 'Documento gerado' : `${r.files.length} documentos gerados`);
+    const n = r.files.length;
+    let msg = n === 1 ? 'Arquivo gerado' : `${n} arquivos gerados`;
+    if (r.pdfEngine === 'word') msg += ' (PDF pelo Word)';
+    else if (r.pdfEngine === 'libreoffice') msg += ' (PDF pelo LibreOffice)';
+    if (n) toast(msg);
+    if (r.pdfEngine === 'html') toast('PDF aproximado: este computador não tem Word nem LibreOffice. O .docx tem a formatação completa.', true);
     if (r.errors.length) toast(r.errors.join(' · '), true);
     renderFields();
   } catch (e) {
@@ -716,7 +721,17 @@ function showPreview(i) {
 
 /* ---------------- rodapé: pasta e nome ---------------- */
 
+function renderFormat() {
+  for (const b of $('format').children) b.classList.toggle('on', b.dataset.v === (st.settings.format || 'docx'));
+}
+for (const b of $('format').children)
+  b.onclick = async () => {
+    st = await api.invoke('docfill:settings', { format: b.dataset.v });
+    renderFormat();
+  };
+
 function renderFoot() {
+  renderFormat();
   $('outDir').textContent = st.settings.outDir;
   $('outDir').title = `${st.settings.outDir}\n(clique para trocar)`;
   if (document.activeElement !== $('pattern')) $('pattern').value = st.settings.pattern;
@@ -858,6 +873,14 @@ async function setting(patch) {
 $('openAfter').onchange = () => setting({ openAfter: $('openAfter').checked });
 $('toShelf').onchange = () => setting({ toShelf: $('toShelf').checked });
 for (const b of $('theme').children) b.onclick = () => setting({ theme: b.dataset.v });
+
+async function showPdfEngine() {
+  const e = await api.invoke('docfill:pdf-engine');
+  const el = $('pdfEngine');
+  el.textContent = e.engine === 'html' ? 'Sem Word nem LibreOffice neste computador: o PDF sai aproximado (texto e estrutura).' : `PDF feito pelo ${e.label}: fica igual ao documento.`;
+  el.className = 'small ' + (e.engine === 'html' ? 'warn' : 'ok');
+}
+$('gear').addEventListener('click', showPdfEngine);
 
 (async () => {
   st = await api.invoke('docfill:get');
