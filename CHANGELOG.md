@@ -2,6 +2,10 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.7.2] - 2026-12-16
+
+- App mais leve: o "vigia de janelas" (que faz o Post-it fixado aparecer junto da janela certa) agora é um programinha já compilado no instalador (**canivete-vigia.exe**, 10 KB). Antes ele rodava no PowerShell e recompilava código a cada início: eram 5 processos (PowerShell, compilador csc e cvtres, 2 Conhost) e uns 90 MB; agora é 1 processo de cerca de 17 MB, que começa em menos de um décimo do tempo.
+
 ## [0.7.1] - 2026-12-15
 
 - O nome de cada ferramenta no sol aparece **sempre inteiro**: nomes compridos quebram em duas linhas e o nome procura um lugar livre perto do botão, sem sair da tela.
