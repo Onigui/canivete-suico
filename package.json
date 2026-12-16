@@ -59,6 +59,13 @@
       {
         "from": "build/dict",
         "to": "dict"
+      },
+      {
+        "from": "build/native",
+        "to": "native",
+        "filter": [
+          "*.exe"
+        ]
       }
     ],
     "win": {

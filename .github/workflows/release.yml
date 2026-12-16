@@ -41,6 +41,14 @@ jobs:
       - name: Dados do leitor de texto (OCR)
         run: node scripts/prepare-ocr.js
 
+      - name: Ajudantes do Windows (vigia de janelas)
+        shell: powershell
+        run: ./scripts/build-native.ps1
+
+      - name: Conferir o vigia compilado
+        shell: powershell
+        run: ./scripts/check-watcher.ps1
+
       - name: Compilar e publicar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

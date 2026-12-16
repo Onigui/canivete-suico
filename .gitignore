@@ -4,3 +4,4 @@ build/release-notes.md
 *.log
 .DS_Store
 build/ocr-data/
+build/native/
