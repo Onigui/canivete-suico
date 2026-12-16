@@ -10,9 +10,18 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { app, BrowserWindow, screen, dialog, shell, net } = require('electron');
-const PizZip = require('pizzip');
-const Docxtemplater = require('docxtemplater');
-const InspectModule = require('docxtemplater/js/inspect-module.js');
+// Bibliotecas de Word carregadas só quando a ferramenta é usada: se algo faltar, só ela avisa (o app abre normal).
+const lib = {
+  get PizZip() {
+    return require('pizzip');
+  },
+  get Docxtemplater() {
+    return require('docxtemplater');
+  },
+  get InspectModule() {
+    return require('docxtemplater/js/inspect-module.js');
+  }
+};
 const jsonFile = require('../json-file');
 const D = require('../../shared/docfill-logic');
 
@@ -78,7 +87,7 @@ const templatePath = (t) => path.join(modelsDir(), t.file);
 const byId = (id) => load().templates.find((t) => t.id === id);
 
 function checkDocx(buf) {
-  const zip = new PizZip(buf);
+  const zip = new lib.PizZip(buf);
   if (!zip.file('word/document.xml')) throw new Error('não é um documento do Word (.docx) válido');
   return zip;
 }
@@ -207,8 +216,8 @@ function simplify(list) {
 /** Tags de um modelo (inclusive cabeçalho, rodapé, notas), com partes opcionais. */
 function inspect(t) {
   const zip = checkDocx(fs.readFileSync(templatePath(t)));
-  const im = new InspectModule();
-  new Docxtemplater(zip, { ...OPTIONS, modules: [im] });
+  const im = new lib.InspectModule();
+  new lib.Docxtemplater(zip, { ...OPTIONS, modules: [im] });
   return simplify(im.getAllStructuredTags());
 }
 
@@ -244,7 +253,7 @@ function fieldsFor(ids, { remember = false } = {}) {
 
 function render(t, fields, values) {
   const zip = checkDocx(fs.readFileSync(templatePath(t))); // sempre do original
-  const doc = new Docxtemplater(zip, OPTIONS);
+  const doc = new lib.Docxtemplater(zip, OPTIONS);
   const dataObj = D.buildData(fields, values, load().settings.upper);
   doc.render(dataObj);
   return { buf: doc.getZip().generate({ type: 'nodebuffer', compression: 'DEFLATE' }), dataObj };

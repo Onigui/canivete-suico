@@ -2,6 +2,12 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.8.1] - 2026-12-16
+
+- Corrigido: na 0.8.0 o app não abria ("Cannot find module 'lodash'"); faltava uma peça da biblioteca de Word no instalador.
+- As bibliotecas de cada ferramenta agora carregam só quando ela é usada: se algo faltar numa ferramenta, o resto do app abre normalmente.
+- Antes de cada publicação, o app empacotado passa por um autoteste (todas as bibliotecas, todas as ferramentas e um .docx preenchido de verdade).
+
 ## [0.8.0] - 2026-12-16
 
 - Nova ferramenta: **Preenchedor de documentos** 📄 (raio novo do sol). É a ferramenta de preencher .docx, agora dentro do canivete, funcionando sem internet (só a busca de CEP e CNPJ usa a internet).

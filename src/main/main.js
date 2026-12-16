@@ -521,8 +521,55 @@ function installDictionary() {
 
 /* ---------------- Ciclo de vida ---------------- */
 
-// Autoteste do leitor de texto no app instalado: "Canivete Suíço.exe --selftest-ocr" (usado para diagnóstico)
-if (process.argv.includes('--selftest-ocr')) {
+// Autoteste do app empacotado (rodado no GitHub antes de publicar): "Canivete Suíço.exe --selftest"
+// Carrega todas as bibliotecas e cada ferramenta, e preenche um .docx de verdade. Resultado no código de saída
+// e em %TEMP%/canivete-selftest.txt.
+if (process.argv.includes('--selftest')) {
+  app.whenReady().then(async () => {
+    const lines = [];
+    let ok = true;
+    const step = async (name, fn) => {
+      try {
+        const r = await fn();
+        lines.push(`OK   ${name}${r ? ' — ' + r : ''}`);
+      } catch (e) {
+        ok = false;
+        lines.push(`ERRO ${name} — ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`);
+      }
+    };
+    const pkg = require('../../package.json');
+    for (const dep of Object.keys(pkg.dependencies || {})) await step(`biblioteca ${dep}`, () => (require(dep), ''));
+    await step('docxtemplater/inspect-module', () => (require('docxtemplater/js/inspect-module.js'), ''));
+    for (const t of require('./tools').all || []) await step(`ferramenta ${t.id}`, () => (t.module && typeof t.module.open === 'function' ? '' : Promise.reject(new Error('sem open()'))));
+    await step('preencher .docx', async () => {
+      const PizZip = require('pizzip');
+      const zip = new PizZip();
+      zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+      zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+      zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t xml:space="preserve">Nome: {{nome}} — {{valor|reais}}</w:t></w:r></w:p></w:body></w:document>');
+      const Docx = require('docxtemplater');
+      const Insp = require('docxtemplater/js/inspect-module.js');
+      const im = new Insp();
+      new Docx(new PizZip(zip.generate({ type: 'nodebuffer' })), { modules: [im], delimiters: { start: '{{', end: '}}' }, errorLogging: false });
+      const tags = Object.keys(im.getAllTags());
+      const D = require('../shared/docfill-logic');
+      const fields = D.buildFields([tags.map((value) => ({ value }))]);
+      const doc = new Docx(new PizZip(zip.generate({ type: 'nodebuffer' })), { delimiters: { start: '{{', end: '}}' }, parser: (t) => ({ get: (s) => s[t.trim()] }), errorLogging: false });
+      doc.render(D.buildData(fields, { nome: 'teste', valor: '10,00' }));
+      const html = (await require('mammoth').convertToHtml({ buffer: doc.getZip().generate({ type: 'nodebuffer' }) })).value;
+      if (!html.includes('TESTE') || !html.includes('dez reais')) throw new Error('texto preenchido errado: ' + html);
+      return tags.join(', ');
+    });
+    const out = (ok ? 'SELFTEST:OK' : 'SELFTEST:FALHOU') + '\n' + lines.join('\n');
+    console.log(out);
+    try {
+      require('fs').writeFileSync(require('path').join(require('os').tmpdir(), 'canivete-selftest.txt'), out, 'utf8');
+    } catch {
+      /* sem pasta temporária */
+    }
+    app.exit(ok ? 0 : 1);
+  });
+} else if (process.argv.includes('--selftest-ocr')) {
   app.whenReady().then(async () => {
     try {
       const w = new BrowserWindow({ show: false, width: 520, height: 120, webPreferences: { offscreen: true } });

@@ -49,6 +49,19 @@ jobs:
         shell: powershell
         run: ./scripts/check-watcher.ps1
 
+      - name: Empacotar para o autoteste (sem publicar)
+        run: npx electron-builder --win --dir --publish never
+
+      - name: Autoteste do app empacotado (bibliotecas, ferramentas, .docx)
+        shell: powershell
+        run: |
+          $exe = Get-ChildItem dist/win-unpacked -Filter *.exe | Where-Object { $_.Name -notmatch 'elevate|Uninstall' } | Select-Object -First 1
+          $res = Join-Path $env:TEMP 'canivete-selftest.txt'
+          Remove-Item $res -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--selftest' -Wait -PassThru
+          if (Test-Path $res) { Get-Content $res -Encoding UTF8 } else { Write-Host 'sem resultado do autoteste' }
+          if ($p.ExitCode -ne 0) { throw "autoteste falhou (código $($p.ExitCode))" }
+
       - name: Compilar e publicar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
