@@ -24,7 +24,7 @@
 
   <div id="wrap">
     <aside id="side">
-      <div class="shead"><b>Modelos</b><button id="addTpl" class="mini" title="Adicionar modelos .docx">+ Adicionar</button></div>
+      <div class="shead" id="rootHead"><b>Modelos</b><span class="hbtns"><button id="newFolder" class="mini" title="Nova pasta">+ Pasta</button><button id="addTpl" class="mini" title="Adicionar modelos .docx">+ Modelo</button></span></div>
       <div id="tpls"></div>
       <p id="noTpls" class="muted small" hidden>Nenhum modelo ainda. Solte arquivos .docx aqui.</p>
       <div class="shead"><b>Fichas</b></div>
@@ -49,6 +49,7 @@
           <span class="spacer"></span>
           <button id="clear" class="soft" title="Apagar o que foi digitado">Limpar</button>
           <button id="previewBtn" class="soft">Pré-visualizar</button>
+          <button id="batchBtn" class="soft" title="Um documento por linha de uma planilha (Excel ou CSV)">Lote (planilha)</button>
           <button id="generate" class="primary">Gerar documentos</button>
         </div>
         <div id="fields"></div>
@@ -86,6 +87,30 @@
     </div>
   </div>
 
+  <div id="batch" hidden>
+    <div class="bbox">
+      <div class="phead"><b>Lote: um documento por linha da planilha</b><span class="spacer"></span><button id="bClose" class="mini">Fechar</button></div>
+      <div class="bbody">
+        <div class="bfile">
+          <button id="bPick" class="primary">Escolher planilha</button>
+          <span id="bInfo" class="muted">Excel (.xlsx, .xls), LibreOffice (.ods) ou CSV. Também dá para soltar o arquivo aqui.</span>
+          <select id="bSheet" hidden title="Aba da planilha"></select>
+        </div>
+        <div id="bMain" hidden>
+          <p class="muted small">Ligue cada campo a uma coluna. Campo sem coluna (ou célula vazia) usa o que está digitado no formulário — bom para o que é igual em todos.</p>
+          <table id="bMap"><thead><tr><th>Campo</th><th>Coluna da planilha</th><th>1ª linha</th></tr></thead><tbody></tbody></table>
+          <label class="chk"><input type="checkbox" id="bSub" checked /> Salvar numa pasta separada ("Lote" com data e hora)</label>
+          <div id="bPrev"></div>
+        </div>
+      </div>
+      <div class="bfoot">
+        <span id="bProgress" class="muted"></span>
+        <span class="spacer"></span>
+        <button id="bGo" class="primary" disabled>Gerar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="pop" hidden></div>
   <div id="toast" hidden></div>
   <div id="dropzone" hidden><span>Soltar para adicionar aos modelos</span></div>
@@ -118,6 +143,8 @@
         <li><b>Jeitos de escrever</b> (depois de uma barra): <code>{{valor|reais}}</code> → R$ 1.500,00 (mil e quinhentos reais); <code>{{valor|extenso}}</code>; <code>{{data|extenso}}</code> → 16 de dezembro de 2026; <code>{{estado|sigla}}</code> → SP; <code>{{nome|titulo}}</code> → João da Silva; <code>{{nome|minusculo}}</code>.</li>
         <li><b>Parte opcional:</b> <code>{{#tem_fiador}}</code> texto <code>{{/tem_fiador}}</code> vira uma caixinha "incluir".</li>
         <li><b>AA</b> em cada campo liga ou desliga as MAIÚSCULAS dele.</li>
+        <li><b>Pastas:</b> "+ Pasta" cria uma pasta; arraste os modelos para dentro (ou solte arquivos .docx direto numa pasta). Na pasta, ☑ marca todos os modelos dela.</li>
+        <li><b>Lote:</b> "Lote (planilha)" gera um documento por linha de uma planilha. Ligue cada campo a uma coluna; o que não vier da planilha usa o valor do formulário.</li>
         <li><b>Fichas:</b> "Guardar ficha" num bloco guarda aqueles dados; depois é só clicar na ficha para preencher (em qualquer bloco).</li>
         <li><b>Nome do arquivo:</b> use <code>{modelo}</code> e qualquer <code>{{campo}}</code>, por exemplo <code>{modelo} - {{contratante_nome}}</code>.</li>
         <li><b>PDF:</b> escolha Word, PDF ou os dois no rodapé. Com o Microsoft Word instalado, o PDF sai idêntico ao do Word; sem ele, usa o LibreOffice; sem nenhum dos dois, sai uma versão aproximada.</li>

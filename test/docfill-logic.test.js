@@ -162,3 +162,46 @@ test('nomes amigáveis dos campos', () => {
   assert.strictEqual(D.humanize('data_emissao'), 'Data emissão');
   assert.strictEqual(D.humanize('nomeFantasia'), 'Nome fantasia');
 });
+
+test('pastas de modelos', () => {
+  assert.strictEqual(D.normFolder('  Contratos / Aluguel/ '), 'Contratos/Aluguel');
+  assert.strictEqual(D.folderParent('Contratos/Aluguel'), 'Contratos');
+  assert.strictEqual(D.folderName('Contratos/Aluguel'), 'Aluguel');
+  assert.strictEqual(D.renameFolderPath('Contratos/Aluguel/2026', 'Contratos', 'Jurídico'), 'Jurídico/Aluguel/2026');
+  assert.strictEqual(D.renameFolderPath('Contratos2', 'Contratos', 'X'), 'Contratos2', 'pasta de nome parecido não muda');
+  const tree = D.folderTree(['Recibos'], [{ name: 'B', folder: 'Contratos/Aluguel' }, { name: 'a', folder: 'Contratos/Aluguel' }, { name: 'Solto', folder: '' }]);
+  assert.deepStrictEqual(tree.folders.map((f) => f.name), ['Contratos', 'Recibos'], 'pasta pai criada sozinha; pasta vazia aparece');
+  assert.deepStrictEqual(tree.folders[0].folders[0].templates.map((t) => t.name), ['a', 'B'], 'ordem alfabética sem diferenciar maiúsculas');
+  assert.deepStrictEqual(tree.templates.map((t) => t.name), ['Solto']);
+});
+
+test('CSV do Excel brasileiro', () => {
+  const rows = D.parseCSV('﻿Nome;Valor;Obs\r\n"lima; ana";"1.500,00";"diz ""oi"""\r\nzé;10;"duas\nlinhas"\r\n');
+  assert.deepStrictEqual(rows, [['Nome', 'Valor', 'Obs'], ['lima; ana', '1.500,00', 'diz "oi"'], ['zé', '10', 'duas\nlinhas']]);
+  assert.deepStrictEqual(D.parseCSV('a,b\n1,2'), [['a', 'b'], ['1', '2']], 'vírgula também');
+});
+
+test('lote: colunas ligadas aos campos e células convertidas', () => {
+  const fields = D.buildFields([[
+    { value: 'contratante_nome' }, { value: 'contratante_cpf' }, { value: 'contratante_cep' }, { value: 'valor|reais' },
+    { value: 'data_assinatura' }, { value: 'tem_fiador', loop: true, children: [{ value: 'fiador_nome' }] }, { value: 'cidade_foro' }
+  ]]);
+  const headers = ['Nome do contratante', 'CPF', 'CEP', 'Valor', 'Data de assinatura', 'Tem fiador', 'Fiador'];
+  const map = D.matchColumns(fields, headers);
+  assert.deepStrictEqual(map, { contratante_nome: 0, valor: 3, data_assinatura: 4, tem_fiador: 5, contratante_cpf: 1, contratante_cep: 2 });
+  const rows = [
+    ['ana lima', 1234567890, '18600-000', 1500, 46372, 'sim', 'joão'],
+    [null, null, null, null, null, null, null],
+    ['bruno costa', '529.982.247-25', 18603970, 'R$ 2.350,01', '01/03/2027', 'não', '']
+  ];
+  const list = D.rowsToValues(fields, rows, map, { cidade_foro: 'Botucatu', contratante_nome: 'padrão' });
+  assert.strictEqual(list.length, 2, 'linha vazia pulada');
+  assert.deepStrictEqual(list[0], { row: 2, values: { cidade_foro: 'Botucatu', contratante_nome: 'ana lima', contratante_cpf: '012.345.678-90', contratante_cep: '18600-000', valor: '1.500,00', data_assinatura: '2026-12-16', tem_fiador: true } });
+  assert.strictEqual(list[1].row, 4);
+  assert.strictEqual(list[1].values.contratante_cep, '18603-970', 'CEP numérico vira CEP');
+  assert.strictEqual(list[1].values.valor, '2.350,01');
+  assert.strictEqual(list[1].values.data_assinatura, '2027-03-01');
+  assert.strictEqual(list[1].values.tem_fiador, false);
+  assert.strictEqual(D.excelDate(46372), '2026-12-16');
+  assert.strictEqual(D.cellValue({ kind: 'value', type: 'text' }, 99.9), '99,9');
+});

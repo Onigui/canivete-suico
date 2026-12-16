@@ -14,7 +14,7 @@ require('../src/main/main.js');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const invoke = (ch, ...a) => ipcMain._invokeHandlers.get(ch)({}, ...a);
 const assert = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) errors++; };
-setTimeout(() => { console.log('FALHOU (tempo esgotado)'); app.exit(1); }, 120000);
+setTimeout(() => { console.log('FALHOU (tempo esgotado)'); app.exit(1); }, 200000);
 const FX = path.join(__dirname, '..', 'test', 'fixtures');
 
 function docText(file, part = 'word/document.xml') {
@@ -205,12 +205,118 @@ app.whenReady().then(async () => {
   assert(/não foi fechado/.test(fr.templates[0].error || '') && !/\{\{\{/.test(fr.templates[0].error), 'modelo com {{ sem fechar avisa em português');
   await invoke('docfill:remove', bad.id);
 
+  // ---------- pastas ----------
+  const ask = async (btnSel, text) => {
+    await js(`${btnSel}.click()`);
+    await wait(150);
+    await js(`(() => { const i = document.querySelector('#pop input'); i.value = ${JSON.stringify(text)}; document.querySelector('#pop .primary').click(); })()`);
+    await wait(400);
+  };
+  await ask(`document.getElementById('newFolder')`, 'Contratos');
+  await ask(`document.querySelector('.folder[data-folder="Contratos"] .acts button:nth-child(2)')`, 'Aluguel');
+  let tree = await js(`[...document.querySelectorAll('#tpls .item')].map(r => (r.dataset.folder != null ? '📁' + r.dataset.folder : r.querySelector('.nm').textContent))`);
+  assert(tree.join('|') === '📁Contratos|📁Contratos/Aluguel|Contrato|Recibo', `pasta e subpasta criadas (${tree.join(' | ')})`);
+  const contratoId = (await invoke('docfill:get')).templates.find((t) => t.name === 'Contrato').id;
+  await js(`(() => {
+    const dt = new DataTransfer(); dt.setData('text/x-canivete-tpl', '${contratoId}');
+    const row = document.querySelector('.folder[data-folder="Contratos/Aluguel"]');
+    row.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    row.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  })()`);
+  await wait(500);
+  assert((await invoke('docfill:get')).templates.find((t) => t.id === contratoId).folder === 'Contratos/Aluguel', 'arrastar o modelo para a pasta move ele');
+  tree = await js(`[...document.querySelectorAll('#tpls .item')].map(r => (r.dataset.folder != null ? '📁' + r.dataset.folder : r.querySelector('.nm').textContent))`);
+  assert(tree.join('|') === '📁Contratos|📁Contratos/Aluguel|Contrato|Recibo', 'modelo aparece dentro da pasta');
+  // soltar um .docx do Explorer direto numa pasta
+  await js(`(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob('${b64('recibo.docx')}'), c => c.charCodeAt(0))], 'Recibo aluguel.docx'));
+    const row = document.querySelector('.folder[data-folder="Contratos"]');
+    row.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  })()`);
+  await wait(900);
+  const ra = (await invoke('docfill:get')).templates.find((t) => t.name === 'Recibo aluguel');
+  assert(ra && ra.folder === 'Contratos', 'arquivo solto numa pasta entra nela');
+  // recolher a pasta esconde o que está dentro
+  await js(`document.querySelector('.folder[data-folder="Contratos"]').click()`);
+  await wait(400);
+  assert((await js(`document.querySelectorAll('#tpls .item').length`)) === 2, 'pasta recolhida esconde o conteúdo');
+  await js(`document.querySelector('.folder[data-folder="Contratos"]').click()`);
+  await wait(400);
+  // marcar todos da pasta "Aluguel" (só o Contrato) depois de desmarcar tudo
+  await js(`[...document.querySelectorAll('#tpls .item[data-tpl]')].filter(r => r.classList.contains('on')).forEach(r => r.click())`);
+  await wait(900);
+  await js(`document.querySelector('.folder[data-folder="Contratos/Aluguel"] .acts button').click()`);
+  await wait(900);
+  assert((await js(`[...document.querySelectorAll('#tpls .item.on .nm')].map(e => e.textContent).join()`)) === 'Contrato', '☑ da pasta marca os modelos dela');
+  // renomear a pasta leva tudo junto
+  await ask(`document.querySelector('.folder[data-folder="Contratos"] .acts button:nth-child(3)')`, 'Jurídico');
+  let stt = await invoke('docfill:get');
+  assert(stt.templates.find((t) => t.id === contratoId).folder === 'Jurídico/Aluguel' && stt.folders.includes('Jurídico/Aluguel'), 'renomear pasta leva subpastas e modelos');
+  // apagar a pasta "Aluguel": o modelo sobe para "Jurídico" (não é apagado)
+  await js(`(() => { const b = document.querySelector('.folder[data-folder="Jurídico/Aluguel"] .acts .del'); b.click(); b.click(); })()`);
+  await wait(500);
+  stt = await invoke('docfill:get');
+  assert(stt.templates.find((t) => t.id === contratoId).folder === 'Jurídico' && !stt.folders.includes('Jurídico/Aluguel'), 'apagar a pasta só tira o modelo dela');
+  // remarcar Contrato + Recibo para o lote; tirar o "Recibo aluguel"
+  await invoke('docfill:remove', ra.id);
+  const reciboId = stt.templates.find((t) => t.name === 'Recibo').id;
+  await js(`(async () => { selected = ['${contratoId}', '${reciboId}']; st = await api.invoke('docfill:get'); await loadFields(); })()`);
+  await wait(900);
+  fs.writeFileSync(path.join(out, 'd5-pastas.png'), (await W().webContents.capturePage()).toPNG());
+
+  // ---------- lote ----------
+  await js(`document.getElementById('batchBtn').click()`);
+  await js(`(async () => loadSheet(await api.invoke('docfill:sheet-open', ${JSON.stringify(path.join(FX, 'clientes.xlsx'))})))()`);
+  await wait(700);
+  const info = await js(`document.getElementById('bInfo').textContent`);
+  const linked = await js(`[...document.querySelectorAll('#bMap tr.linked td:first-child')].map(td => td.textContent)`);
+  console.log('  planilha:', info, '| ligados:', linked.join(', '));
+  assert(/clientes\.xlsx · 4 linha/.test(info) && !(await js(`document.getElementById('bSheet').hidden`)), 'lê a planilha e mostra as abas');
+  assert(['Contratante › Nome', 'Contratante › CPF', 'Valor', 'Data assinatura', 'Tem fiador (sim/não)'].every((x) => linked.includes(x)), 'colunas ligadas sozinhas pelo nome');
+  assert(!linked.includes('Contratante › CEP'), '"CEP" com dois campos de CEP no documento fica para a pessoa escolher');
+  // ligar na mão: CEP → contratante_cep
+  await js(`(() => { const tr = [...document.querySelectorAll('#bMap tbody tr')].find(t => t.firstChild.textContent === 'Contratante › CEP'); const s = tr.querySelector('select'); s.value = '2'; s.dispatchEvent(new Event('change')); })()`);
+  await wait(400);
+  assert((await js(`[...document.querySelectorAll('#bMap tr.linked td:first-child')].map(td => td.textContent)`)).includes('Contratante › CEP'), 'coluna escolhida na mão');
+  const prevTxt = await js(`document.getElementById('bPrev').textContent`);
+  console.log('  ' + prevTxt.slice(0, 260));
+  assert(/3 linha\(s\) com dados × 2 modelo\(s\) = 6 documento/.test(prevTxt) && prevTxt.includes('Contrato - ANA LIMA.docx'), 'prévia: 3 linhas (vazia pulada) e os nomes dos arquivos');
+  assert(!/inválido/.test(prevTxt), 'sem aviso falso (os CPFs da planilha são válidos)');
+  await js(`document.getElementById('bGo').click()`);
+  await wait(4000);
+  const loteDir = fs.readdirSync(outDir).find((f) => f.startsWith('Lote '));
+  const lote = loteDir ? fs.readdirSync(path.join(outDir, loteDir)).sort() : [];
+  console.log('  lote:', loteDir, lote.join(', '));
+  assert(lote.length === 6, '6 documentos numa pasta "Lote ..."');
+  const ana = docText(path.join(outDir, loteDir, 'Contrato - ANA LIMA.docx'));
+  const bruno = docText(path.join(outDir, loteDir, 'Contrato - BRUNO COSTA.docx'));
+  assert(ana.includes('CONTRATANTE: ANA LIMA, CPF 012.345.678-90, CEP 18600-000') && ana.includes('R$ 1.500,00 (mil e quinhentos reais)') && ana.includes('16 de dezembro de 2026'), 'linha 1: CPF com zero na frente, valor e data do Excel');
+  assert(ana.includes('Fiador:') && !bruno.includes('Fiador:'), 'coluna sim/não liga e desliga a parte opcional');
+  assert(bruno.includes('CEP 18603-970') && bruno.includes('R$ 2.350,01 (dois mil, trezentos e cinquenta reais e um centavo)') && bruno.includes('1º de março de 2027'), 'linha 2: CEP numérico, valor em texto e data em texto');
+  assert(ana.includes('ACME COMERCIO LTDA') && bruno.includes('ACME COMERCIO LTDA'), 'campos sem coluna usam o valor do formulário em todos');
+  // CSV salvo pelo Excel em português (acentos do Windows, ";" e aspas)
+  await js(`(async () => loadSheet(await api.invoke('docfill:sheet-open', ${JSON.stringify(path.join(FX, 'clientes.csv'))})))()`);
+  await wait(600);
+  const csvHeads = await js(`[...document.querySelectorAll('#bMap select')][0].textContent`);
+  assert(csvHeads.includes('Observação'), 'CSV com acentos do Windows lido certo');
+  assert((await js(`[...document.querySelectorAll('#bMap tr.linked td:first-child')].map(td => td.textContent)`)).includes('Observação'), 'coluna "Observação" ligada ao campo observacao');
+  await js(`document.getElementById('bSub').click()`);
+  await js(`document.getElementById('bGo').click()`);
+  await wait(3000);
+  const lima = docText(path.join(outDir, 'Contrato - LIMA; ANA.docx'));
+  assert(lima.includes('Observação: linha com "aspas"') && lima.includes('CPF 529.982.247-25'), 'CSV: aspas, ";" dentro do nome e maiúsculas desligadas respeitados');
+  assert(fs.existsSync(path.join(outDir, 'Contrato - ZÉ.docx')), 'sem a pasta "Lote", salva direto na pasta de saída');
+  fs.writeFileSync(path.join(out, 'd6-lote.png'), (await W().webContents.capturePage()).toPNG());
+  await js(`document.getElementById('bClose').click()`);
+
   // fechar e abrir: volta como estava
   W().webContents.executeJavaScript(`setTimeout(() => document.getElementById('close').click(), 0)`).catch(() => {});
   await wait(800);
   await invoke('tools:open', 'docfill');
   await wait(1800);
   assert((await v('contratante_nome')) === 'pedro alves' && (await js(`document.querySelectorAll('#tpls input:checked').length`)) === 2, 'reabre com os modelos marcados e o que foi digitado');
+  assert((await js(`[...document.querySelectorAll('#tpls .folder')].map(r => r.dataset.folder).join()`)) === 'Jurídico', 'pastas continuam depois de reabrir');
   fs.writeFileSync(path.join(out, 'd4-reaberto.png'), (await W().webContents.capturePage()).toPNG());
 
   console.log(errors ? `FALHOU (${errors})` : 'TUDO OK');

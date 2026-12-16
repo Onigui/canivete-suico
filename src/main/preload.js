@@ -26,11 +26,12 @@ const INVOKE = new Set([
   'shelf:reveal',
   'docfill:get', 'docfill:add', 'docfill:pick', 'docfill:remove', 'docfill:rename', 'docfill:reveal', 'docfill:fields', 'docfill:generate',
   'docfill:preview', 'docfill:cep', 'docfill:cnpj', 'docfill:ficha-save', 'docfill:ficha-get', 'docfill:ficha-delete', 'docfill:settings',
-  'docfill:outdir', 'docfill:pdf-engine', 'docfill:opendir', 'docfill:pin', 'docfill:close',
+  'docfill:outdir', 'docfill:pdf-engine', 'docfill:folder-new', 'docfill:folder-rename', 'docfill:folder-delete', 'docfill:move',
+  'docfill:sheet-pick', 'docfill:sheet-open', 'docfill:batch', 'docfill:opendir', 'docfill:pin', 'docfill:close',
   'steps:list', 'steps:get', 'steps:image', 'steps:save', 'steps:delete', 'steps:start', 'steps:bar', 'steps:export', 'steps:reveal',
   'steps:settings', 'steps:pin', 'steps:close', 'shelf:copy', 'shelf:icon', 'shelf:settings', 'shelf:close', 'launcher:drop', 'sentinel-page:mark', 'sentinel-page:reload', 'sentinel-page:cancel'
 ]);
-const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state', 'shelf:state', 'steps:rec', 'steps:show', 'launcher:drop-hover']);
+const EVENTS = new Set(['ruler:update', 'settings:refresh', 'launcher:collapse', 'launcher:update-badge', 'postit:state', 'postit:flash', 'postit:central-refresh', 'postit:format', 'sentinel:config', 'sentinel:flash', 'sentinel:state', 'sentinel-page:url', 'translate:state', 'calc:state', 'shelf:state', 'docfill:progress', 'steps:rec', 'steps:show', 'launcher:drop-hover']);
 const SEND = new Set(['shelf:drag-out']);
 
 contextBridge.exposeInMainWorld('canivete', {

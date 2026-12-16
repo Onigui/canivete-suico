@@ -311,7 +311,14 @@ function registerIpc() {
   // Preenchedor de documentos
   ipcMain.handle('docfill:get', () => docfill.state());
   ipcMain.handle('docfill:add', (_e, p) => docfill.addTemplates(p || {}));
-  ipcMain.handle('docfill:pick', () => docfill.pickTemplates());
+  ipcMain.handle('docfill:pick', (_e, folder) => docfill.pickTemplates(folder || ''));
+  ipcMain.handle('docfill:folder-new', (_e, p) => docfill.createFolder(p));
+  ipcMain.handle('docfill:folder-rename', (_e, p, name) => docfill.renameFolder(p, name));
+  ipcMain.handle('docfill:folder-delete', (_e, p) => docfill.deleteFolder(p));
+  ipcMain.handle('docfill:move', (_e, id, folder) => docfill.moveTemplate(id, folder));
+  ipcMain.handle('docfill:sheet-pick', () => docfill.pickSheet());
+  ipcMain.handle('docfill:sheet-open', (_e, file, sheet) => docfill.openSheet(file, sheet));
+  ipcMain.handle('docfill:batch', (_e, p) => docfill.generateBatch(p || {}));
   ipcMain.handle('docfill:remove', (_e, id) => docfill.removeTemplate(id));
   ipcMain.handle('docfill:rename', (_e, id, name) => docfill.renameTemplate(id, name));
   ipcMain.handle('docfill:reveal', (_e, id) => docfill.revealTemplate(id));

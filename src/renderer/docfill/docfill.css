@@ -149,3 +149,28 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; margi
 .small-seg button { padding: 3px 8px; font-size: 11.5px; }
 #pdfEngine.ok { color: var(--ok); }
 #pdfEngine.warn { color: #e0a100; }
+
+/* árvore de pastas */
+.hbtns { display: flex; gap: 4px; }
+.folder { font-weight: 600; }
+.folder .caret { width: 12px; flex: none; color: var(--muted); font-size: 10px; text-align: center; }
+.folder .ficon { width: 15px; height: 15px; flex: none; color: var(--accent); }
+.folder .count { font-size: 11px; color: var(--muted); font-weight: 400; }
+.item.dropover, .shead.dropover { outline: 2px dashed var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.item.dragging { opacity: 0.4; }
+.item[draggable=true] { cursor: grab; }
+/* lote */
+#batch { position: absolute; inset: 36px 0 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 22; }
+.bbox { background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: min(820px, 95%); max-height: 92%; display: flex; flex-direction: column; overflow: hidden; }
+.bbody { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.bfile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#bMap { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#bMap th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+#bMap td { padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: middle; }
+#bMap select { width: 100%; padding: 3px 6px; }
+#bMap td.ex { color: var(--muted); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bMap tr.linked td:first-child { color: var(--accent); font-weight: 600; }
+#bPrev { font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+#bPrev ol { margin: 4px 0 0 20px; color: var(--muted); }
+#bPrev .warn { color: #e0a100; margin-top: 6px; }
+.bfoot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }

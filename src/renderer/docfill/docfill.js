@@ -52,10 +52,93 @@ function twoClick(btn, label, fn) {
 function renderSide() {
   const box = $('tpls');
   box.innerHTML = '';
-  $('noTpls').hidden = st.templates.length > 0;
-  for (const t of st.templates) {
+  $('noTpls').hidden = st.templates.length > 0 || (st.folders || []).length > 0;
+  const collapsed = new Set(st.settings.collapsed || []);
+  const tree = L.folderTree(st.folders || [], st.templates);
+  const countIn = (node) => node.templates.length + node.folders.reduce((n, f) => n + countIn(f), 0);
+  const idsIn = (node) => [...node.templates.map((t) => t.id), ...node.folders.flatMap(idsIn)];
+
+  const folderRow = (node, depth) => {
+    const row = document.createElement('div');
+    row.className = 'item folder';
+    row.style.paddingLeft = `${6 + depth * 14}px`;
+    row.dataset.folder = node.path;
+    const open = !collapsed.has(node.path);
+    const caret = document.createElement('span');
+    caret.className = 'caret';
+    caret.textContent = open ? '▾' : '▸';
+    const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ic.setAttribute('viewBox', '0 0 24 24');
+    ic.classList.add('ficon');
+    ic.innerHTML = '<path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = node.name;
+    nm.title = node.path;
+    const cnt = document.createElement('span');
+    cnt.className = 'count';
+    cnt.textContent = countIn(node);
+    const acts = document.createElement('span');
+    acts.className = 'acts';
+    const mk = (html, title, fn, cls) => {
+      const b = document.createElement('button');
+      b.innerHTML = html;
+      b.title = title;
+      if (cls) b.className = cls;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        fn(b);
+      };
+      acts.appendChild(b);
+      return b;
+    };
+    mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>', 'Marcar todos os modelos desta pasta', async () => {
+      const ids = idsIn(node);
+      const all = ids.every((id) => selected.includes(id));
+      selected = all ? selected.filter((id) => !ids.includes(id)) : [...new Set([...selected, ...ids])];
+      await loadFields();
+    });
+    mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>', 'Nova subpasta', (b) =>
+      askText(b, `Nova pasta dentro de "${node.name}"`, '', async (v) => {
+        const r = await api.invoke('docfill:folder-new', `${node.path}/${v}`);
+        if (r.error) return toast(r.error, true);
+        st = r.state;
+        renderSide();
+      })
+    );
+    mk(ICON.edit, 'Renomear pasta', (b) =>
+      askText(b, 'Novo nome da pasta', node.name, async (v) => {
+        st = await api.invoke('docfill:folder-rename', node.path, v);
+        renderSide();
+      })
+    );
+    const del = mk(ICON.del, 'Apagar a pasta (os modelos dela sobem um nível)', () => {}, 'del');
+    twoClick(del, 'Clique de novo: os modelos não são apagados, só saem da pasta', async () => {
+      st = await api.invoke('docfill:folder-delete', node.path);
+      renderSide();
+    });
+    row.append(caret, ic, nm, cnt, acts);
+    row.onclick = async () => {
+      const next = new Set(collapsed);
+      if (open) next.add(node.path);
+      else next.delete(node.path);
+      st = await api.invoke('docfill:settings', { collapsed: [...next] });
+      renderSide();
+    };
+    dropTarget(row, node.path);
+    box.appendChild(row);
+    if (open) {
+      for (const f of node.folders) folderRow(f, depth + 1);
+      for (const t of node.templates) templateRow(t, depth + 1);
+    }
+  };
+
+  const templateRow = (t, depth) => {
     const row = document.createElement('div');
     row.className = 'item' + (selected.includes(t.id) ? ' on' : '');
+    row.style.paddingLeft = `${6 + depth * 14}px`;
+    row.draggable = true;
+    row.dataset.tpl = t.id;
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = selected.includes(t.id);
@@ -76,9 +159,16 @@ function renderSide() {
         renderChips();
       });
     };
+    const bm = document.createElement('button');
+    bm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/><path d="M10 14h6M13 11l3 3-3 3"/></svg>';
+    bm.title = 'Mover para outra pasta';
+    bm.onclick = (e) => {
+      e.stopPropagation();
+      moveMenu(bm, t);
+    };
     const b2 = document.createElement('button');
     b2.innerHTML = ICON.folder;
-    b2.title = 'Mostrar o arquivo na pasta (para editar no Word)';
+    b2.title = 'Mostrar o arquivo no Explorer (para editar no Word)';
     b2.onclick = (e) => {
       e.stopPropagation();
       api.invoke('docfill:reveal', t.id);
@@ -92,11 +182,21 @@ function renderSide() {
       selected = selected.filter((x) => x !== t.id);
       await loadFields();
     });
-    acts.append(b1, b2, b3);
+    acts.append(b1, bm, b2, b3);
     row.append(cb, nm, acts);
     row.onclick = () => toggleTemplate(t.id);
+    row.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/x-canivete-tpl', t.id);
+      e.dataTransfer.effectAllowed = 'move';
+      row.classList.add('dragging');
+    });
+    row.addEventListener('dragend', () => row.classList.remove('dragging'));
     box.appendChild(row);
-  }
+  };
+
+  for (const f of tree.folders) folderRow(f, 0);
+  for (const t of tree.templates) templateRow(t, 0);
+
   const fb = $('fichas');
   fb.innerHTML = '';
   $('noFichas').hidden = st.fichas.length > 0;
@@ -128,6 +228,53 @@ function renderSide() {
     row.appendChild(acts);
     row.onclick = () => chooseFichaTarget(row, f);
     fb.appendChild(row);
+  }
+}
+
+/** Pasta da lateral que aceita: modelo arrastado (move) ou arquivos .docx do Explorer (adiciona nela). */
+function dropTarget(el, folder) {
+  const isTpl = (e) => [...(e.dataTransfer.types || [])].includes('text/x-canivete-tpl');
+  const isFiles = (e) => [...(e.dataTransfer.types || [])].includes('Files');
+  el.addEventListener('dragover', (e) => {
+    if (!isTpl(e) && !isFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.classList.add('dropover');
+  });
+  el.addEventListener('dragleave', () => el.classList.remove('dropover'));
+  el.addEventListener('drop', async (e) => {
+    el.classList.remove('dropover');
+    if (!isTpl(e) && !isFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepth = 0;
+    $('dropzone').hidden = true;
+    if (isTpl(e)) {
+      st = await api.invoke('docfill:move', e.dataTransfer.getData('text/x-canivete-tpl'), folder);
+      renderSide();
+    } else {
+      const payload = await DropCollect.collect(e.dataTransfer);
+      afterAdd(await api.invoke('docfill:add', { paths: payload.paths, blobs: payload.blobs, folder }));
+    }
+  });
+}
+
+function moveMenu(anchor, t) {
+  const pop = popAt(anchor);
+  const title = document.createElement('div');
+  title.className = 'ptitle';
+  title.textContent = `Mover "${t.name}" para`;
+  pop.appendChild(title);
+  for (const f of ['', ...(st.folders || [])]) {
+    const b = document.createElement('button');
+    b.className = 'opt' + ((t.folder || '') === f ? ' on' : '');
+    b.textContent = f ? f.split('/').join(' › ') : '(fora de pasta)';
+    b.onclick = async () => {
+      $('pop').hidden = true;
+      st = await api.invoke('docfill:move', t.id, f);
+      renderSide();
+    };
+    pop.appendChild(b);
   }
 }
 
@@ -756,7 +903,7 @@ function queueRemember() {
 
 let dragDepth = 0;
 document.addEventListener('dragenter', (e) => {
-  if (![...(e.dataTransfer.types || [])].includes('Files')) return;
+  if (![...(e.dataTransfer.types || [])].includes('Files') || !$('batch').hidden) return;
   dragDepth++;
   $('dropzone').hidden = false;
 });
@@ -771,6 +918,7 @@ document.addEventListener('drop', async (e) => {
   e.preventDefault();
   dragDepth = 0;
   $('dropzone').hidden = true;
+  if (!$('batch').hidden || ![...(e.dataTransfer.types || [])].includes('Files')) return;
   const payload = await DropCollect.collect(e.dataTransfer);
   await addFiles(payload);
 });
@@ -793,6 +941,14 @@ function afterAdd(r) {
 /* ---------------- botões ---------------- */
 
 $('addTpl').onclick = async () => afterAdd(await api.invoke('docfill:pick'));
+$('newFolder').onclick = () =>
+  askText($('newFolder'), 'Nome da nova pasta (ex.: Contratos, Aluguel)', '', async (v) => {
+    const r = await api.invoke('docfill:folder-new', v);
+    if (r.error) return toast(r.error, true);
+    st = r.state;
+    renderSide();
+  });
+dropTarget($('rootHead'), '');
 $('pickTpl').onclick = $('addTpl').onclick;
 $('generate').onclick = () => generate(false);
 $('cGo').onclick = () => generate(true);
@@ -847,6 +1003,7 @@ document.addEventListener('keydown', (e) => {
     $('prevModal').hidden = true;
     $('confirm').hidden = true;
     $('pop').hidden = true;
+    $('batch').hidden = true;
   }
   if (e.key === 'Enter' && e.ctrlKey && !$('form').hidden) generate(false);
 });
@@ -873,6 +1030,172 @@ async function setting(patch) {
 $('openAfter').onchange = () => setting({ openAfter: $('openAfter').checked });
 $('toShelf').onchange = () => setting({ toShelf: $('toShelf').checked });
 for (const b of $('theme').children) b.onclick = () => setting({ theme: b.dataset.v });
+
+/* ---------------- lote (planilha) ---------------- */
+
+let sheet = null; // { file, name, sheets, sheet, headers, rows }
+let bmap = {}; // campo → índice da coluna
+
+const batchFields = () => fields.filter((f) => f.kind === 'value' || f.kind === 'condition');
+
+function openBatch() {
+  if (!selected.length) return toast('Escolha um modelo primeiro', true);
+  $('batch').hidden = false;
+  $('bSub').checked = st.settings.batchSubfolder !== false;
+  renderBatch();
+}
+
+async function loadSheet(r) {
+  if (!r) return;
+  if (r.error) return toast(r.error, true);
+  sheet = r;
+  // ligação: a última usada (pelo nome da coluna) ou adivinhada pelo nome
+  const saved = st.settings.batchMap || {};
+  const guess = L.matchColumns(batchFields(), sheet.headers);
+  bmap = {};
+  for (const f of batchFields()) {
+    const h = saved[f.name];
+    if (h === '') continue;
+    const i = h ? sheet.headers.indexOf(h) : -1;
+    if (i >= 0) bmap[f.name] = i;
+    else if (guess[f.name] != null) bmap[f.name] = guess[f.name];
+  }
+  renderBatch();
+}
+
+function batchList() {
+  return sheet ? L.rowsToValues(fields, sheet.rows, bmap, values) : [];
+}
+
+function renderBatch() {
+  const has = !!sheet;
+  $('bMain').hidden = !has;
+  $('bSheet').hidden = !has || sheet.sheets.length < 2;
+  if (!has) {
+    $('bGo').disabled = true;
+    return;
+  }
+  $('bInfo').textContent = `${sheet.name} · ${sheet.rows.length} linha(s) · ${sheet.headers.length} coluna(s)`;
+  const sel = $('bSheet');
+  sel.innerHTML = '';
+  for (const n of sheet.sheets) {
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = `Aba: ${n}`;
+    o.selected = n === sheet.sheet;
+    sel.appendChild(o);
+  }
+  const tb = $('bMap').querySelector('tbody');
+  tb.innerHTML = '';
+  const first = sheet.rows.find((r) => r.some((c) => c != null && String(c).trim() !== '')) || [];
+  for (const f of batchFields()) {
+    const tr = document.createElement('tr');
+    tr.className = bmap[f.name] != null ? 'linked' : '';
+    const a = document.createElement('td');
+    a.textContent = (f.group ? L.humanize(f.group) + ' › ' : '') + L.humanize(f.group ? f.base : f.name) + (f.kind === 'condition' ? ' (sim/não)' : '');
+    const b = document.createElement('td');
+    const s = document.createElement('select');
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = '— valor do formulário —';
+    s.appendChild(none);
+    sheet.headers.forEach((h, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = h;
+      o.selected = bmap[f.name] === i;
+      s.appendChild(o);
+    });
+    s.onchange = () => {
+      if (s.value === '') delete bmap[f.name];
+      else bmap[f.name] = Number(s.value);
+      api.invoke('docfill:settings', { batchMap: { [f.name]: s.value === '' ? '' : sheet.headers[Number(s.value)] } }).then((x) => (st = x));
+      renderBatch();
+    };
+    b.appendChild(s);
+    const c = document.createElement('td');
+    c.className = 'ex';
+    if (bmap[f.name] != null) {
+      const v = L.cellValue(f, first[bmap[f.name]]);
+      c.textContent = f.kind === 'condition' ? (v ? 'sim' : 'não') : v === '' ? '(vazio)' : L.finalValue(f, v, f.mods, { upper: isUpper(f) });
+    } else c.textContent = f.kind === 'condition' ? (values[f.name] ? 'sim' : 'não') : values[f.name] ? `(formulário) ${values[f.name]}` : '';
+    c.title = c.textContent;
+    tr.append(a, b, c);
+    tb.appendChild(tr);
+  }
+  const list = batchList();
+  const okTpl = tplInfo.filter((t) => !t.error);
+  const total = list.length * okTpl.length;
+  const prev = $('bPrev');
+  prev.innerHTML = '';
+  const head = document.createElement('div');
+  head.textContent = list.length
+    ? `${list.length} linha(s) com dados × ${okTpl.length} modelo(s) = ${total} documento(s)${st.settings.format === 'both' ? ' em Word e PDF' : st.settings.format === 'pdf' ? ' em PDF' : ''}. Primeiros nomes:`
+    : 'Nenhuma linha com dados nas colunas ligadas.';
+  prev.appendChild(head);
+  if (list.length && okTpl.length) {
+    const ol = document.createElement('ol');
+    const tname = (st.templates.find((x) => x.id === okTpl[0].id) || okTpl[0]).name;
+    for (const item of list.slice(0, 5)) {
+      const li = document.createElement('li');
+      li.textContent = `${L.fileName(st.settings.pattern, tname, L.buildData(fields, item.values, st.settings.upper))}.docx  (linha ${item.row})`;
+      ol.appendChild(li);
+    }
+    prev.appendChild(ol);
+    const bad = [];
+    for (const item of list) {
+      for (const f of fields.filter((x) => x.kind === 'value' && ['cpf', 'cnpj'].includes(x.type))) {
+        if (L.problem(f.type, item.values[f.name])) bad.push(`linha ${item.row}: ${L.humanize(f.group ? f.base : f.name)} inválido`);
+      }
+    }
+    const pattern = st.settings.pattern || '';
+    const repeats = !/\{\{/.test(pattern) && list.length > 1;
+    if (bad.length || repeats) {
+      const w = document.createElement('div');
+      w.className = 'warn';
+      w.textContent = [
+        bad.length ? `Atenção: ${bad.slice(0, 4).join('; ')}${bad.length > 4 ? ` e mais ${bad.length - 4}` : ''}.` : '',
+        repeats ? 'Dica: ponha um {{campo}} no nome do arquivo (rodapé) para cada documento ter um nome diferente; senão saem "(2)", "(3)"…' : ''
+      ].filter(Boolean).join(' ');
+      prev.appendChild(w);
+    }
+  }
+  $('bGo').disabled = !total;
+  $('bGo').textContent = total ? `Gerar ${total} documento(s)` : 'Gerar';
+}
+
+$('batchBtn').onclick = openBatch;
+$('bClose').onclick = () => ($('batch').hidden = true);
+$('bPick').onclick = async () => loadSheet(await api.invoke('docfill:sheet-pick'));
+$('bSheet').onchange = async () => loadSheet(await api.invoke('docfill:sheet-open', sheet.file, $('bSheet').value));
+$('bSub').onchange = async () => (st = await api.invoke('docfill:settings', { batchSubfolder: $('bSub').checked }));
+$('batch').addEventListener('dragover', (e) => e.preventDefault());
+$('batch').addEventListener('drop', async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const payload = await DropCollect.collect(e.dataTransfer);
+  if (payload.paths[0]) loadSheet(await api.invoke('docfill:sheet-open', payload.paths[0]));
+  else toast('Escolha a planilha pelo botão (o arquivo solto não tem caminho)', true);
+});
+$('bGo').onclick = async () => {
+  const list = batchList();
+  if (!list.length) return;
+  $('bGo').disabled = true;
+  $('bProgress').textContent = 'Começando…';
+  try {
+    const r = await api.invoke('docfill:batch', { ids: selected, rows: list, subfolder: $('bSub').checked });
+    $('bProgress').textContent = `${r.files.length} arquivo(s) em ${r.outDir}`;
+    if (r.errors.length) toast(r.errors.slice(0, 5).join(' · ') + (r.errors.length > 5 ? ` (+${r.errors.length - 5})` : ''), true);
+    else toast(`${r.files.length} arquivo(s) gerado(s)${r.pdfEngine === 'html' ? ' (PDF aproximado)' : ''}`);
+  } catch (e) {
+    toast('Não deu para gerar o lote: ' + e.message, true);
+  } finally {
+    $('bGo').disabled = false;
+  }
+};
+api.on('docfill:progress', (p) => {
+  $('bProgress').textContent = p.phase === 'pdf' ? `Convertendo ${p.total} arquivo(s) para PDF…` : `Gerando ${p.done} de ${p.total}…`;
+});
 
 async function showPdfEngine() {
   const e = await api.invoke('docfill:pdf-engine');

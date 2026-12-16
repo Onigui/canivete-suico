@@ -554,8 +554,193 @@
     return formatInput(field.type, value);
   }
 
+
+  /* ---------------- pastas de modelos ---------------- */
+
+  /** "  Contratos / Aluguel/ " → "Contratos/Aluguel" ('' = fora de pasta) */
+  function normFolder(p) {
+    return String(p || '')
+      .split(/[\\/]+/)
+      .map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 60))
+      .filter(Boolean)
+      .join('/');
+  }
+  const folderParent = (p) => (normFolder(p).includes('/') ? normFolder(p).replace(/\/[^/]*$/, '') : '');
+  const folderName = (p) => normFolder(p).split('/').pop() || '';
+  /** p está dentro de base (ou é base)? */
+  const inFolder = (p, base) => p === base || String(p).startsWith(base + '/');
+  /** Troca o começo do caminho ao renomear/mover uma pasta. */
+  function renameFolderPath(p, from, to) {
+    if (!inFolder(p, from)) return p;
+    return normFolder(to + String(p).slice(from.length));
+  }
+
+  /** Todas as pastas, incluindo as "pais" implícitas, em ordem alfabética. */
+  function allFolders(folders, templates) {
+    const set = new Set();
+    const add = (f) => {
+      let p = normFolder(f);
+      while (p) {
+        set.add(p);
+        p = folderParent(p);
+      }
+    };
+    (folders || []).forEach(add);
+    (templates || []).forEach((t) => add(t.folder));
+    return [...set].sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+  }
+
+  /** Árvore para a lateral: { folders: [{ path, name, folders, templates }], templates: [fora de pasta] } */
+  function folderTree(folders, templates) {
+    const nodes = new Map();
+    const root = { path: '', name: '', folders: [], templates: [] };
+    nodes.set('', root);
+    const list = allFolders(folders, templates);
+    for (const p of list) nodes.set(p, { path: p, name: folderName(p), folders: [], templates: [] });
+    for (const p of list) nodes.get(folderParent(p)).folders.push(nodes.get(p));
+    const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+    for (const t of templates || []) (nodes.get(normFolder(t.folder)) || root).templates.push(t);
+    for (const n of nodes.values()) {
+      n.folders.sort(byName);
+      n.templates.sort(byName);
+    }
+    return root;
+  }
+
+  /* ---------------- lote (planilha) ---------------- */
+
+  /** CSV do Excel brasileiro: separador ";" ou ",", aspas, quebras de linha dentro de aspas. */
+  function parseCSV(text) {
+    const t = String(text || '').replace(/^﻿/, '');
+    const firstLine = t.split(/\r?\n/)[0] || '';
+    const count = (c) => firstLine.split(c).length - 1;
+    const sep = count(';') >= count(',') && count(';') > 0 ? ';' : count('\t') > count(',') ? '\t' : ',';
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) {
+        if (c === '"' && t[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) {
+        row.push(cell);
+        cell = '';
+      } else if (c === '\n' || c === '\r') {
+        if (c === '\r' && t[i + 1] === '\n') i++;
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) {
+      row.push(cell);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  const STOP = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'o', 'a', 'para']);
+  const clean = (list) => list.filter((x) => !STOP.has(x));
+  const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+
+  /**
+   * Liga cada campo a uma coluna pelo nome: "Nome do contratante" ↔ contratante_nome, "CPF" ↔ o único campo de CPF.
+   * Devolve { nomeDoCampo: índiceDaColuna }.
+   */
+  function matchColumns(fields, headers) {
+    const map = {};
+    const used = new Set();
+    const hs = headers.map((h) => clean(tokens(h)));
+    const vals = fields.filter((f) => f.kind === 'value' || f.kind === 'condition');
+    for (const f of vals) {
+      const ft = clean(tokens(f.name));
+      const i = hs.findIndex((h, k) => !used.has(k) && h.length && sameSet(h, ft));
+      if (i >= 0) {
+        map[f.name] = i;
+        used.add(i);
+      }
+    }
+    for (const f of vals) {
+      if (map[f.name] != null || !f.group) continue;
+      const bt = clean(tokens(f.base));
+      const twins = vals.filter((g) => sameSet(clean(tokens(g.base || g.name)), bt));
+      if (twins.length !== 1) continue;
+      const i = hs.findIndex((h, k) => !used.has(k) && h.length && sameSet(h, bt));
+      if (i >= 0) {
+        map[f.name] = i;
+        used.add(i);
+      }
+    }
+    return map;
+  }
+
+  const p2b = (n) => String(n).padStart(2, '0');
+  /** Número de série de data do Excel → "2026-12-16" */
+  function excelDate(serial) {
+    const d = new Date(Math.round((Number(serial) - 25569) * 86400000));
+    return `${d.getUTCFullYear()}-${p2b(d.getUTCMonth() + 1)}-${p2b(d.getUTCDate())}`;
+  }
+
+  /** Valor de uma célula no formato do campo (como se a pessoa tivesse digitado). */
+  function cellValue(field, v) {
+    if (v == null) return field.kind === 'condition' ? false : '';
+    if (field.kind === 'condition') return /^(sim|s|x|1|true|verdadeiro|yes|ok)$/i.test(String(v).trim());
+    if (typeof v === 'string') v = v.trim();
+    if (v === '') return '';
+    const t = field.type;
+    if (t === 'date') {
+      if (typeof v === 'number') return v > 20000 && v < 80000 ? excelDate(v) : '';
+      const dt = parseDate(v);
+      return dt ? `${dt.y}-${p2b(dt.m)}-${p2b(dt.d)}` : String(v);
+    }
+    if (t === 'money') {
+      const n = typeof v === 'number' ? v : parseMoney(v);
+      return n == null ? String(v) : formatInput('money', String(Math.round(n * 100)));
+    }
+    const pad = { cpf: 11, cnpj: 14, cep: 8 }[t];
+    if (pad) {
+      const d = digits(typeof v === 'number' ? Math.round(v).toString() : v);
+      return formatInput(t, d && d.length < pad ? d.padStart(pad, '0') : d);
+    }
+    if (['phone', 'rg', 'email'].includes(t)) return formatInput(t, String(v));
+    if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v).replace('.', ',');
+    return String(v);
+  }
+
+  /**
+   * Linhas da planilha → lista de valores do formulário, uma por documento.
+   * Célula vazia usa o valor do formulário (base). Linhas sem nada nas colunas ligadas são puladas.
+   */
+  function rowsToValues(fields, rows, mapping, base = {}) {
+    const out = [];
+    const mapped = Object.entries(mapping).filter(([, i]) => i != null && i >= 0);
+    rows.forEach((row, idx) => {
+      const filled = mapped.some(([, i]) => row[i] != null && String(row[i]).trim() !== '');
+      if (!filled) return;
+      const values = { ...base };
+      for (const [name, i] of mapped) {
+        const f = fields.find((x) => x.name === name);
+        if (!f) continue;
+        const v = cellValue(f, row[i]);
+        if (f.kind === 'condition') {
+          if (row[i] != null && String(row[i]).trim() !== '') values[name] = v;
+        } else if (v !== '') values[name] = v;
+      }
+      out.push({ row: idx + 2, values }); // +2: a linha 1 é o cabeçalho
+    });
+    return out;
+  }
+
   return {
-    ESTADOS, TYPES, TYPE_LABEL, MODS, parseTag, tokens, detectType, groupFields, humanize, buildFields, orderFields, formatInput,
+    ESTADOS, normFolder, folderParent, folderName, inFolder, renameFolderPath, allFolders, folderTree, parseCSV, matchColumns,
+    excelDate, cellValue, rowsToValues, TYPES, TYPE_LABEL, MODS, parseTag, tokens, detectType, groupFields, humanize, buildFields, orderFields, formatInput,
     validCPF, validCNPJ, validEmail, problem, numberWords, moneyWords, parseMoney, formatBRL, parseDate, dateWords, titleCase, siglaOf,
     estadoCompleto, finalValue, buildData, fileName, safeName, fromViaCep, fromBrasilApi, fromReceitaWs, enderecoCompleto, cepFill, cnpjFill,
     normalizeForInput

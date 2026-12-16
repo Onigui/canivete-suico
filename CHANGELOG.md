@@ -2,6 +2,11 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.8.3] - 2026-12-16
+
+- Preenchedor de documentos: **pastas de modelos**. "+ Pasta" cria pastas e subpastas; arraste os modelos para dentro (ou solte arquivos .docx direto numa pasta); renomeie, mova e apague pastas (os modelos nunca são apagados junto). O ☑ de uma pasta marca todos os modelos dela.
+- **Lote (planilha)**: um documento por linha de uma planilha Excel (.xlsx/.xls), LibreOffice (.ods) ou CSV. As colunas são ligadas aos campos pelo nome (dá para trocar); campo sem coluna usa o valor do formulário. Entende CPF/CEP que o Excel guardou como número, datas do Excel, valores em número ou em texto e CSV salvo pelo Excel em português. Prévia dos nomes, aviso de CPF/CNPJ inválidos, progresso e pasta separada "Lote" com data e hora. Funciona com Word, PDF ou os dois.
+
 ## [0.8.2] - 2026-12-16
 
 - Preenchedor de documentos: **PDF**. No rodapé, escolha **Word**, **PDF** ou **Word + PDF**.

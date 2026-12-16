@@ -85,6 +85,8 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - **Jeitos de escrever** depois de `|`: `reais` (R$ 1.500,00 (mil e quinhentos reais)), `extenso` (valor, número ou data), `sigla` (estado), `titulo`, `maiusculo`, `minusculo`. **Partes opcionais** com `{{#parte}}…{{/parte}}`.
 - **Fichas**: guarde os dados de um bloco e use em qualquer bloco depois. Histórico de valores como sugestão.
 - MAIÚSCULAS por campo (botão AA), pré-visualização, nome do arquivo com `{modelo}` e `{{campos}}`, pasta de saída, abrir a pasta e/ou mandar para a Prateleira depois de gerar.
+- **Pastas** de modelos (com subpastas, arrastar para mover, ☑ para marcar a pasta toda).
+- **Lote**: planilha (.xlsx, .xls, .ods, .csv) → um documento por linha, com colunas ligadas aos campos pelo nome.
 - **PDF**: Word, PDF ou os dois. Conversão pelo Microsoft Word (idêntica), pelo LibreOffice ou aproximada (mammoth + Chromium), nessa ordem.
 - Tudo offline (docxtemplater, PizZip e mammoth dentro do app). Dados em `documentos.json` e modelos em `documentos/modelos`.
 

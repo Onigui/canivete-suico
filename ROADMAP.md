@@ -35,7 +35,6 @@ Desde 2026-12-15, a cada ferramenta nova Claude propõe a próxima e o Guilherme
 
 | Ideia | O que faz |
 |---|---|
-| **Preenchedor: lote** | Uma planilha (Excel/CSV) gera um documento por linha |
 | **Preenchedor: pegar da tela** | Marcar um CPF/CNPJ/endereço na tela e o campo é preenchido (OCR do Tradutor) |
 | **Salvar a mesa** | Guarda e reabre janelas, abas e pastas de um ambiente de trabalho |
 | **Cerca de foco** | Cortina suave sobre programas e sites que distraem, durante o foco |
