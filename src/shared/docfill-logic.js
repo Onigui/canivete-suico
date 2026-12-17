@@ -738,8 +738,97 @@
     return out;
   }
 
+
+  /* ---------------- pegar da tela (texto lido pelo OCR) ---------------- */
+
+  /** Corrige letras que o OCR confunde com números dentro de trechos numéricos (O→0, l/I→1, S→5, B→8). */
+  function ocrDigits(s) {
+    return String(s).replace(/[0-9OoIlL|SsBZ.\-/\s]{6,}/g, (chunk) => {
+      const digitsCount = (chunk.match(/\d/g) || []).length;
+      if (digitsCount < Math.ceil(chunk.replace(/[\s.\-/]/g, '').length * 0.6)) return chunk;
+      return chunk.replace(/[Oo]/g, '0').replace(/[IlL|]/g, '1').replace(/[Ss]/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+    });
+  }
+
+  const uniq = (a) => [...new Set(a)];
+
+  /**
+   * Tudo que dá para reconhecer num texto lido da tela: { cpf, cnpj, cep, phone, email, date, money, lines }.
+   * CPF e CNPJ só entram se os dígitos conferem (não confunde com telefone ou outro número).
+   */
+  function extractAll(text) {
+    const raw = String(text || '');
+    const t = ocrDigits(raw);
+    const out = { cpf: [], cnpj: [], cep: [], phone: [], email: [], date: [], money: [], lines: [] };
+    for (const m of t.matchAll(/\b\d{2}[.\s]?\d{3}[.\s]?\d{3}\s?\/?\s?\d{4}\s?-?\s?\d{2}\b/g)) {
+      const d = digits(m[0]);
+      if (d.length === 14 && validCNPJ(d)) out.cnpj.push(formatInput('cnpj', d));
+    }
+    for (const m of t.matchAll(/\b\d{3}[.\s]?\d{3}[.\s]?\d{3}\s?-?\s?\d{2}\b/g)) {
+      const d = digits(m[0]);
+      if (d.length === 11 && validCPF(d) && !out.cnpj.some((c) => digits(c).includes(d))) out.cpf.push(formatInput('cpf', d));
+    }
+    for (const m of t.matchAll(/(?:CEP[:\s]*)?\b(\d{5})[-.\s]?(\d{3})\b/gi)) {
+      const d = m[1] + m[2];
+      const before = t[m.index - 1] || ' ';
+      const after = t[m.index + m[0].length] || ' ';
+      // CEP com hífen ou precedido de "CEP"; não pega pedaço de CPF/CNPJ/telefone (número grudado antes ou depois)
+      if ((/-/.test(m[0]) || /cep/i.test(m[0])) && !/[\d.\/-]/.test(before) && !/[\d-]/.test(after)) out.cep.push(formatInput('cep', d));
+    }
+    for (const m of t.matchAll(/(?:\(?\b(\d{2})\)?[\s.-]*)(9?\d{4})[\s.-]?(\d{4})\b/g)) {
+      const d = m[1] + m[2] + m[3];
+      if ((d.length === 10 || d.length === 11) && /[\s()-]/.test(m[0]) && !out.cpf.some((c) => digits(c).includes(d))) out.phone.push(formatInput('phone', d));
+    }
+    for (const m of raw.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) out.email.push(m[0].toLowerCase());
+    for (const m of t.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)) {
+      const d = +m[1];
+      const mo = +m[2];
+      if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) out.date.push(`${m[3]}-${p2(mo)}-${p2(d)}`);
+    }
+    for (const m of t.matchAll(/R\$\s*([\d.]+,\d{2})\b/g)) out.money.push(formatInput('money', digits(m[1])));
+    out.lines = raw.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l.length > 1);
+    for (const k of Object.keys(out)) out[k] = uniq(out[k]);
+    return out;
+  }
+
+  /** Opções para preencher UM campo com o que foi lido (a primeira é a melhor). */
+  function screenCandidates(type, text) {
+    const all = extractAll(text);
+    if (['cpf', 'cnpj', 'cep', 'phone', 'email', 'date', 'money'].includes(type)) return all[type];
+    if (type === 'rg') {
+      const m = [...ocrDigits(text).matchAll(/\b\d{1,2}\.?\d{3}\.?\d{3}-?[\dXx]\b/g)].map((x) => formatInput('rg', x[0]));
+      return uniq(m);
+    }
+    // texto, endereço, cidade...: cada linha, e tudo junto se forem poucas linhas
+    const lines = all.lines;
+    if (lines.length > 1 && lines.length <= 4) return [...lines, lines.join(' ')];
+    return lines;
+  }
+
+  /**
+   * "Pegar da tela" num bloco: preenche os campos VAZIOS do grupo com o que tem tipo reconhecível.
+   * Devolve { nomeDoCampo: valor }.
+   */
+  function screenFill(fields, group, text, values = {}) {
+    const all = extractAll(text);
+    const used = {};
+    const out = {};
+    for (const f of fields) {
+      if (f.kind !== 'value' || f.group !== group || f.parent) continue;
+      if (String(values[f.name] || '').trim()) continue;
+      const list = all[f.type];
+      if (!list || !['cpf', 'cnpj', 'cep', 'phone', 'email', 'date', 'money'].includes(f.type)) continue;
+      const i = used[f.type] || 0;
+      if (list[i]) {
+        out[f.name] = list[i];
+        used[f.type] = i + 1;
+      }
+    }
+    return out;
+  }
+
   return {
-    ESTADOS, normFolder, folderParent, folderName, inFolder, renameFolderPath, allFolders, folderTree, parseCSV, matchColumns,
+    ESTADOS, ocrDigits, extractAll, screenCandidates, screenFill, normFolder, folderParent, folderName, inFolder, renameFolderPath, allFolders, folderTree, parseCSV, matchColumns,
     excelDate, cellValue, rowsToValues, TYPES, TYPE_LABEL, MODS, parseTag, tokens, detectType, groupFields, humanize, buildFields, orderFields, formatInput,
     validCPF, validCNPJ, validEmail, problem, numberWords, moneyWords, parseMoney, formatBRL, parseDate, dateWords, titleCase, siglaOf,
     estadoCompleto, finalValue, buildData, fileName, safeName, fromViaCep, fromBrasilApi, fromReceitaWs, enderecoCompleto, cepFill, cnpjFill,

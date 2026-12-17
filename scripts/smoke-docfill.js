@@ -176,7 +176,7 @@ app.whenReady().then(async () => {
   await type('contratante_nome', 'pedro alves');
 
   // ficha: guardar o contratante e usar na contratada
-  await js(`[...document.querySelectorAll('.block')][0].querySelectorAll('.bhead .mini')[1].click()`);
+  await js(`[...[...document.querySelectorAll('.block')][0].querySelectorAll('.bhead .mini')].find(b => b.textContent === 'Guardar ficha').click()`);
   await wait(200);
   await js(`(() => { const i = document.querySelector('#pop input'); i.value = 'Cliente Pedro'; document.querySelector('#pop .primary').click(); })()`);
   await wait(500);
@@ -204,6 +204,61 @@ app.whenReady().then(async () => {
   console.log('  erro:', fr.templates[0].error);
   assert(/não foi fechado/.test(fr.templates[0].error || '') && !/\{\{\{/.test(fr.templates[0].error), 'modelo com {{ sem fechar avisa em português');
   await invoke('docfill:remove', bad.id);
+
+  // ---------- pegar da tela ----------
+  // 1) caminho real: marcar a área (sobreposição de verdade) + foto + OCR de uma "ficha" na tela
+  const ficha = new BrowserWindow({ x: 20, y: 40, width: 760, height: 260, frame: false, show: true, alwaysOnTop: true });
+  await ficha.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;padding:24px;background:#fff;color:#111;font:30px Arial">Cliente: MARIA SOUZA<br>CPF: 529.982.247-25<br>CEP 18600-000 · maria@exemplo.com</body>'));
+  await wait(800);
+  W().setBounds({ x: 820, y: 40, width: 1080, height: 900 });
+  const picking = invoke('docfill:pick-screen', 'o CPF');
+  await wait(1200);
+  const overlay = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes('mode=pick'));
+  assert(!!overlay && !W().isVisible(), 'a janela sai da frente e abre a marcação de área');
+  const hint = overlay ? await overlay.webContents.executeJavaScript(`document.getElementById('hint').textContent`) : '';
+  assert(/Arraste sobre o CPF/.test(hint), `dica da marcação fala do campo (${hint})`);
+  const fb = ficha.getContentBounds();
+  await invoke('pick:selected', { x: fb.x, y: fb.y, width: fb.width, height: fb.height });
+  const read = await picking;
+  console.log('  lido:', JSON.stringify(read && read.text));
+  const found = require('../src/shared/docfill-logic').extractAll(read ? read.text : '');
+  assert(found.cpf[0] === '529.982.247-25' && found.cep[0] === '18600-000' && found.email[0] === 'maria@exemplo.com', 'OCR leu CPF, CEP e e-mail da tela');
+  assert(W().isVisible(), 'a janela volta depois de ler');
+  ficha.destroy();
+  // cancelar (Esc) não muda nada
+  const cancel = invoke('docfill:pick-screen', 'o CEP');
+  await wait(900);
+  await invoke('pick:cancel-select');
+  assert((await cancel) === null && W().isVisible(), 'Esc cancela e a janela volta');
+
+  // 2) botões na tela (texto lido simulado, para não depender da posição das janelas)
+  ipcMain.removeHandler('docfill:pick-screen');
+  let fake = '';
+  ipcMain.handle('docfill:pick-screen', () => ({ text: fake, lines: fake.split('\n') }));
+  fake = 'Dados do cliente\nCPF 111.444.777-35 e CPF 529.982.247-25\nTel (14) 3882-1234';
+  await js(`(() => { const i = document.getElementById('f_contratante_cpf'); i.value=''; i.dispatchEvent(new Event('input')); })()`);
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'contratante_cpf').querySelector('.pick').click()`);
+  await wait(400);
+  const opts = await js(`[...document.querySelectorAll('#pop .opt')].map(b => b.textContent)`);
+  assert(opts.join() === '111.444.777-35,529.982.247-25', `dois CPFs na área: pergunta qual (${opts})`);
+  await js(`[...document.querySelectorAll('#pop .opt')][1].click()`);
+  await wait(300);
+  assert((await v('contratante_cpf')) === '529.982.247-25', 'CPF escolhido vai para o campo');
+  fake = 'Observação: entregar só pela manhã';
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'observacao').querySelector('.pick').click()`);
+  await wait(400);
+  assert((await v('observacao')) === 'Observação: entregar só pela manhã', 'campo de texto recebe a linha lida');
+  fake = 'nada aqui';
+  await js(`[...document.querySelectorAll('.field')].find(c => c.dataset.name === 'contratante_cpf').querySelector('.pick').click()`);
+  await wait(400);
+  assert(/Não achei o CPF/.test(await js(`document.getElementById('toast').textContent`)), 'avisa quando não acha o dado');
+  // bloco inteiro: só os campos vazios, e o CEP achado já busca o endereço
+  await js(`(() => { for (const n of ['contratante_cep','contratante_endereco','contratante_bairro','contratante_cidade','contratante_estado']) { const i = document.getElementById('f_' + n); if (i) { i.value=''; i.dispatchEvent(new Event('input')); } } })()`);
+  fake = 'Ficha\nCPF 111.444.777-35\nCEP: 18600-000';
+  await js(`[...document.querySelectorAll('.block')][0].querySelector('.bhead .mini').click()`);
+  await wait(1200);
+  assert((await v('contratante_cpf')) === '529.982.247-25', 'campo já preenchido não é trocado');
+  assert((await v('contratante_cep')) === '18600-000' && (await v('contratante_cidade')) === 'Botucatu', 'CEP pego da tela já busca e preenche a cidade');
 
   // ---------- pastas ----------
   const ask = async (btnSel, text) => {

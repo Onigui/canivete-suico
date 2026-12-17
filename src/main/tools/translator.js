@@ -418,6 +418,7 @@ function init() {
 }
 
 module.exports = {
+  capture,
   init,
   open: start,
   close: closeAll,

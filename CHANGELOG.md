@@ -2,6 +2,12 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.8.4] - 2026-12-17
+
+- Preenchedor de documentos: **pegar da tela**. O botão ao lado de cada campo deixa marcar na tela (PDF, sistema, site, foto de documento) onde está o dado; o texto é lido e vai para o campo. Se houver mais de um (dois CPFs, por exemplo), ele pergunta qual.
+- "Pegar da tela" no topo de cada bloco preenche de uma vez os campos vazios com CPF, CNPJ, CEP, telefone, e-mail, datas e valores encontrados; CEP e CNPJ achados já buscam o endereço e a empresa.
+- Corrige as confusões comuns da leitura (O no lugar de 0, l no lugar de 1, S no lugar de 5) e confere os dígitos de CPF e CNPJ para não pegar outro número.
+
 ## [0.8.3] - 2026-12-16
 
 - Preenchedor de documentos: **pastas de modelos**. "+ Pasta" cria pastas e subpastas; arraste os modelos para dentro (ou solte arquivos .docx direto numa pasta); renomeie, mova e apague pastas (os modelos nunca são apagados junto). O ☑ de uma pasta marca todos os modelos dela.

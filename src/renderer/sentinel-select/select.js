@@ -5,7 +5,18 @@ const q = new URLSearchParams(location.search);
 const origin = { x: +q.get('x'), y: +q.get('y') }; // canto do monitor em coordenadas da tela
 const pageMode = q.get('mode') === 'page'; // marcando dentro da página da Sentinela de página
 const translateMode = q.get('mode') === 'translate'; // marcando a área para o Tradutor
-const ch = translateMode ? 'translate' : 'sentinel'; // canais da ferramenta que pediu a marcação
+const pickMode = q.get('mode') === 'pick'; // "pegar da tela" (Preenchedor e outras ferramentas)
+const ch = translateMode ? 'translate' : pickMode ? 'pick' : 'sentinel'; // canais da ferramenta que pediu a marcação
+if (pickMode) {
+  const hint = document.getElementById('hint');
+  hint.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = 'Arraste';
+  hint.append(b, ` sobre ${q.get('hint') || 'o texto que quer pegar'} • `);
+  const b2 = document.createElement('b');
+  b2.textContent = 'Esc';
+  hint.append(b2, ' cancela');
+}
 if (translateMode) {
   document.getElementById('hint').innerHTML = '<b>Arraste</b> sobre o texto que quer traduzir • ou <b>clique numa janela</b> para traduzir ela inteira • <b>Esc</b> cancela';
 }

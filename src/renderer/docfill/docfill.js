@@ -14,6 +14,9 @@ const auto = new Set(); // campos preenchidos por CEP/CNPJ/ficha (podem ser sobr
 const lookups = {}; // nomeDoCampo → { kind: 'cep'|'cnpj', data, open }
 let saveTimer = null;
 
+const PICK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 10h8M8 14h5"/></svg>';
+const PICK_HINT = { cpf: 'o CPF', cnpj: 'o CNPJ', cep: 'o CEP', phone: 'o telefone', email: 'o e-mail', date: 'a data', money: 'o valor', rg: 'o RG' };
+
 const ICON = {
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg>',
@@ -357,7 +360,12 @@ function renderFields() {
     useB.textContent = 'Usar ficha ▾';
     useB.hidden = !st.fichas.length;
     useB.onclick = () => pickFicha(useB, g);
-    head.append(h, useB, saveB);
+    const pickB = document.createElement('button');
+    pickB.className = 'mini';
+    pickB.textContent = 'Pegar da tela';
+    pickB.title = 'Marque uma área da tela (ficha, PDF, sistema): CPF, CNPJ, CEP, telefone, e-mail, datas e valores vão para os campos vazios deste bloco';
+    pickB.onclick = () => pickForBlock(g);
+    head.append(h, pickB, useB, saveB);
     block.appendChild(head);
     const grid = document.createElement('div');
     grid.className = 'grid';
@@ -496,6 +504,12 @@ function fieldCard(f) {
     btn.onclick = () => doLookup(f, card);
     row.appendChild(btn);
   }
+  const pick = document.createElement('button');
+  pick.className = 'soft pick';
+  pick.innerHTML = PICK_ICON;
+  pick.title = 'Pegar da tela: marque onde está ' + (PICK_HINT[f.type] || 'o texto') + ' (num PDF, sistema, site...)';
+  pick.onclick = () => pickForField(f, input, pick);
+  row.appendChild(pick);
   card.appendChild(row);
   const msg = document.createElement('div');
   msg.className = 'fmsg';
@@ -546,6 +560,74 @@ function updateOut(card, f) {
     out.appendChild(b);
   });
   out.title = out.textContent;
+}
+
+/* ---------------- pegar da tela ---------------- */
+
+async function readScreen(hint) {
+  const r = await api.invoke('docfill:pick-screen', hint);
+  if (!r) return null;
+  if (r.error) {
+    toast(r.error, true);
+    return null;
+  }
+  return r;
+}
+
+function setField(f, value) {
+  const el = document.getElementById('f_' + f.name);
+  if (!el) return;
+  el.value = value;
+  el.dispatchEvent(new Event('input')); // máscara, aviso, busca de CEP...
+  el.classList.add('auto');
+}
+
+async function pickForField(f, input, anchor) {
+  const r = await readScreen(PICK_HINT[f.type] || 'o texto');
+  if (!r) return;
+  const opts = L.screenCandidates(f.type, r.text);
+  if (!opts.length) {
+    const seen = r.text.replace(/\s+/g, ' ').trim().slice(0, 60);
+    return toast(seen ? `Não achei ${PICK_HINT[f.type] || 'texto'} nessa área (li: "${seen}")` : 'Não consegui ler texto nessa área', true);
+  }
+  if (opts.length === 1) return setField(f, f.type === 'date' ? opts[0] : opts[0]);
+  const pop = popAt(anchor);
+  const t = document.createElement('div');
+  t.className = 'ptitle';
+  t.textContent = 'Qual destes?';
+  pop.appendChild(t);
+  for (const o of opts.slice(0, 12)) {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = f.type === 'date' ? L.finalValue(f, o) : o;
+    b.onclick = () => {
+      $('pop').hidden = true;
+      setField(f, o);
+    };
+    pop.appendChild(b);
+  }
+}
+
+async function pickForBlock(g) {
+  const r = await readScreen('a ficha, documento ou tela com os dados');
+  if (!r) return;
+  const fill = L.screenFill(fields, g, r.text, values);
+  const names = Object.keys(fill);
+  if (!names.length) return toast('Não achei CPF, CNPJ, CEP, telefone, e-mail, data ou valor nessa área para os campos vazios deste bloco', true);
+  for (const name of names) {
+    values[name] = fill[name];
+    auto.add(name);
+  }
+  renderFields();
+  renderNamePreview();
+  queueRemember();
+  toast(`${names.length} campo(s) preenchido(s) pela tela`);
+  // CEP e CNPJ achados já buscam o resto do endereço/empresa
+  for (const name of names) {
+    const f = fields.find((x) => x.name === name);
+    const card = document.querySelector(`.field[data-name="${CSS.escape(name)}"]`);
+    if (f && card && (f.type === 'cep' || f.type === 'cnpj')) await doLookup(f, card, true);
+  }
 }
 
 /* ---------------- CEP / CNPJ ---------------- */

@@ -336,6 +336,7 @@ function registerIpc() {
   ipcMain.handle('docfill:pin', (_e, on) => docfill.setPinned(on));
   ipcMain.handle('docfill:close', () => docfill.close());
   ipcMain.handle('docfill:pdf-engine', () => docfill.pdfEngine());
+  ipcMain.handle('docfill:pick-screen', (_e, hint) => docfill.pickScreen(hint));
 
   // Gravador de passo a passo
   ipcMain.handle('steps:list', () => steps.listGuides());
@@ -452,6 +453,10 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle('translate:cancel-select', () => translator.cancelSelect());
+  // marcar área para "pegar da tela"
+  ipcMain.handle('pick:window-at', (_e, x, y) => require('./screen-pick').windowAt({ x: Number(x) || 0, y: Number(y) || 0 }));
+  ipcMain.handle('pick:selected', (_e, r) => require('./screen-pick').finish(r && r.width ? r : null));
+  ipcMain.handle('pick:cancel-select', () => require('./screen-pick').finish(null));
   ipcMain.handle('translate:copy', (_e, id, which) => translator.copy(id, which));
   ipcMain.handle('translate:again', (_e, id) => translator.retranslate(id));
   ipcMain.handle('translate:close', (_e, id) => translator.closeResult(id));

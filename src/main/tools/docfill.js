@@ -707,6 +707,26 @@ function flush() {
   if (data) save(true);
 }
 
+/**
+ * "Pegar da tela": a janela sai da frente, a pessoa marca uma área, o texto é lido (OCR) e a janela volta.
+ * Devolve { text, lines } ou null (cancelou).
+ */
+async function pickScreen(hint) {
+  const wasVisible = alive(win) && win.isVisible();
+  if (wasVisible) win.hide();
+  try {
+    await new Promise((r) => setTimeout(r, 150));
+    return await require('../screen-pick').pickText(hint);
+  } catch (e) {
+    return { error: 'Não deu para ler a tela: ' + e.message };
+  } finally {
+    if (wasVisible && alive(win)) {
+      win.show();
+      win.focus();
+    }
+  }
+}
+
 /** Qual conversor de PDF existe neste computador (para mostrar nas configurações). */
 async function pdfEngine() {
   const pc = require('../pdf-convert');
@@ -715,6 +735,7 @@ async function pdfEngine() {
 }
 
 module.exports = {
+  pickScreen,
   createFolder, renameFolder, deleteFolder, moveTemplate, pickSheet, openSheet, generateBatch,
   pdfEngine,
   open, close, isOpen, state, addTemplates, pickTemplates, removeTemplate, renameTemplate, revealTemplate, fieldsFor, generate, preview,

@@ -87,6 +87,7 @@ Um ícone que fica **sempre por cima de tudo** no Windows. Clique nele e ele abr
 - MAIÚSCULAS por campo (botão AA), pré-visualização, nome do arquivo com `{modelo}` e `{{campos}}`, pasta de saída, abrir a pasta e/ou mandar para a Prateleira depois de gerar.
 - **Pastas** de modelos (com subpastas, arrastar para mover, ☑ para marcar a pasta toda).
 - **Lote**: planilha (.xlsx, .xls, .ods, .csv) → um documento por linha, com colunas ligadas aos campos pelo nome.
+- **Pegar da tela**: marque na tela onde está o dado (OCR) e o campo é preenchido; no bloco, preenche de uma vez CPF, CNPJ, CEP, telefone, e-mail, datas e valores.
 - **PDF**: Word, PDF ou os dois. Conversão pelo Microsoft Word (idêntica), pelo LibreOffice ou aproximada (mammoth + Chromium), nessa ordem.
 - Tudo offline (docxtemplater, PizZip e mammoth dentro do app). Dados em `documentos.json` e modelos em `documentos/modelos`.
 

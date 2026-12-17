@@ -205,3 +205,31 @@ test('lote: colunas ligadas aos campos e células convertidas', () => {
   assert.strictEqual(D.excelDate(46372), '2026-12-16');
   assert.strictEqual(D.cellValue({ kind: 'value', type: 'text' }, 99.9), '99,9');
 });
+
+test('pegar da tela: acha CPF, CNPJ, CEP, telefone, e-mail, data e valor no texto lido', () => {
+  const txt = `Cliente: JOAO DA SILVA
+CPF: 529.982.247-25   RG 12.345.678-9
+CNPJ 11.222.333/0001-81
+Endereço: Rua das Flores, 10 - CEP 18600-000
+Tel: (14) 98888-7777  e-mail: Joao@Mail.com
+Vencimento: 05/01/2027   Total: R$ 1.234,56
+Pedido 12345678901 (não é CPF válido)`;
+  const a = D.extractAll(txt);
+  assert.deepStrictEqual(a.cpf, ['529.982.247-25']);
+  assert.deepStrictEqual(a.cnpj, ['11.222.333/0001-81']);
+  assert.deepStrictEqual(a.cep, ['18600-000']);
+  assert.deepStrictEqual(a.phone, ['(14) 98888-7777']);
+  assert.deepStrictEqual(a.email, ['joao@mail.com']);
+  assert.deepStrictEqual(a.date, ['2027-01-05']);
+  assert.deepStrictEqual(a.money, ['1.234,56']);
+  assert.deepStrictEqual(D.screenCandidates('rg', txt), ['12.345.678-9']);
+});
+
+test('pegar da tela: erros típicos do OCR e linhas de texto', () => {
+  assert.deepStrictEqual(D.extractAll('CPF 529.982.Z47-2S').cpf, ['529.982.247-25'], 'Z→2 e S→5 em trecho numérico');
+  assert.deepStrictEqual(D.extractAll('CNPJ: 11.222.333/OOO1-81').cnpj, ['11.222.333/0001-81'], 'O→0');
+  assert.deepStrictEqual(D.extractAll('Sao Paulo SP').cpf, [], 'palavras não viram número');
+  assert.deepStrictEqual(D.screenCandidates('text', 'Maria Souza\nAv. Brasil, 100'), ['Maria Souza', 'Av. Brasil, 100', 'Maria Souza Av. Brasil, 100']);
+  const fields = D.buildFields([[{ value: 'cliente_nome' }, { value: 'cliente_cpf' }, { value: 'cliente_cep' }, { value: 'cliente_email' }, { value: 'outro_cpf' }, { value: 'outro_nome' }]]);
+  assert.deepStrictEqual(D.screenFill(fields, 'cliente', 'CPF 529.982.247-25 CEP 18600-000 x@y.com', { cliente_email: 'ja@tem.com' }), { cliente_cpf: '529.982.247-25', cliente_cep: '18600-000' }, 'só campos vazios do bloco');
+});

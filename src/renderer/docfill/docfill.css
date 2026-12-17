@@ -174,3 +174,6 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; margi
 #bPrev ol { margin: 4px 0 0 20px; color: var(--muted); }
 #bPrev .warn { color: #e0a100; margin-top: 6px; }
 .bfoot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+
+.frow .soft.pick { padding: 4px 7px; display: grid; place-items: center; }
+.frow .soft.pick svg { width: 15px; height: 15px; }
