@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, ipcMain, Menu, Tray, screen, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, screen, nativeImage, shell, dialog } = require('electron');
 const store = require('./store');
 const dm = require('./display-metrics');
 const tools = require('./tools');
@@ -14,6 +14,8 @@ const shelf = require('./tools/shelf');
 const steps = require('./tools/steps');
 const docfill = require('./tools/docfill');
 const updater = require('./updater');
+const edition = require('./edition');
+const backup = require('./backup');
 
 // A janela do ícone tem SEMPRE o tamanho do sol aberto e nunca é redimensionada
 // (redimensionar fazia o Windows mostrar por 1 quadro o desenho antigo fora do lugar).
@@ -249,18 +251,27 @@ function buildMenu() {
       ? [{ label: `Encerrar todas as Sentinelas (${sentinel.count()})`, click: () => { sentinel.cancelSelect(); sentinel.close(); } }]
       : []),
     { type: 'separator' },
+    edition.isStore()
+      ? { label: 'Atualizações (Microsoft Store)', click: () => edition.openStorePage() }
+      : { label: updateAvailable ? '⬆ Atualização disponível — instalar' : 'Verificar atualizações', click: () => updater.check(true) },
+    edition.isStore()
+      ? { label: 'Iniciar com o Windows…', click: () => edition.openStartupSettings() }
+      : {
+          label: 'Iniciar com o Windows',
+          type: 'checkbox',
+          checked: !!s.autoStart,
+          click: (item) => {
+            store.update({ autoStart: item.checked });
+            applyAutoStart();
+          }
+        },
     {
-      label: updateAvailable ? '⬆ Atualização disponível — instalar' : 'Verificar atualizações',
-      click: () => updater.check(true)
-    },
-    {
-      label: 'Iniciar com o Windows',
-      type: 'checkbox',
-      checked: !!s.autoStart,
-      click: (item) => {
-        store.update({ autoStart: item.checked });
-        applyAutoStart();
-      }
+      label: 'Cópia de segurança',
+      submenu: [
+        { label: 'Fazer cópia de segurança agora', click: () => makeBackup() },
+        { label: 'Restaurar uma cópia…', click: () => restoreBackup() },
+        { label: 'Abrir a pasta das cópias', click: () => shell.openPath(ensureDir(backup.backupDir())) }
+      ]
     },
     {
       label: 'Recentralizar ícone',
@@ -295,8 +306,116 @@ function createTray() {
 }
 
 function applyAutoStart() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || edition.isStore()) return; // na Store, o Windows cuida (StartupTask)
   app.setLoginItemSettings({ openAtLogin: !!store.get().autoStart });
+}
+
+/* ---------------- cópia de segurança e mudança para a Microsoft Store ---------------- */
+
+function ensureDir(d) {
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+}
+
+async function makeBackup() {
+  try {
+    const r = backup.create();
+    const res = await dialog.showMessageBox({
+      type: 'info',
+      title: 'Cópia de segurança',
+      message: 'Cópia de segurança feita.',
+      detail: `${r.count} arquivo(s) guardado(s) em:\n${r.file}`,
+      buttons: ['OK', 'Mostrar na pasta'],
+      noLink: true
+    });
+    if (res.response === 1) shell.showItemInFolder(r.file);
+  } catch (e) {
+    dialog.showMessageBox({ type: 'error', title: 'Cópia de segurança', message: 'Não deu para fazer a cópia.', detail: e.message });
+  }
+}
+
+async function restoreBackup(file) {
+  if (!file) {
+    const pick = await dialog.showOpenDialog({
+      title: 'Escolher a cópia de segurança do Canivete',
+      defaultPath: ensureDir(backup.backupDir()),
+      filters: [{ name: 'Cópia de segurança do Canivete', extensions: ['zip'] }],
+      properties: ['openFile']
+    });
+    if (pick.canceled || !pick.filePaths[0]) return;
+    file = pick.filePaths[0];
+  }
+  const meta = backup.inspect(file);
+  if (!meta) return dialog.showMessageBox({ type: 'error', title: 'Restaurar', message: 'Este arquivo não é uma cópia de segurança do Canivete.' });
+  const ok = await dialog.showMessageBox({
+    type: 'question',
+    title: 'Restaurar cópia de segurança',
+    message: 'Trocar os dados atuais pelos da cópia?',
+    detail: `Cópia de ${new Date(meta.createdAt).toLocaleString('pt-BR')} (versão ${meta.version}). O que existe agora fica guardado numa cópia antes. O Canivete reinicia no fim.`,
+    buttons: ['Restaurar e reiniciar', 'Cancelar'],
+    cancelId: 1,
+    noLink: true
+  });
+  if (ok.response !== 0) return;
+  try {
+    postit.flush && postit.flush();
+    backup.restore(file);
+    app.relaunch();
+    app.exit(0);
+  } catch (e) {
+    dialog.showMessageBox({ type: 'error', title: 'Restaurar', message: 'Não deu para restaurar.', detail: e.message });
+  }
+}
+
+/**
+ * Versão antiga (GitHub), quando a da Store estiver no ar: faz a cópia de segurança e mostra o caminho da loja.
+ * Na versão da Store, na primeira abertura: se não tem dados ainda e existe uma cópia, oferece trazer.
+ */
+async function editionStartup() {
+  const s = store.get();
+  if (edition.isStore()) {
+    if (s.storeImportAsked) return;
+    store.update({ storeImportAsked: true });
+    const hasData = !!s.lastVersion; // já abriu antes (ou o Windows já mostrou os dados da versão antiga)
+    const last = backup.latest();
+    if (hasData || !last) return;
+    const meta = backup.inspect(last);
+    if (!meta) return;
+    const r = await dialog.showMessageBox({
+      type: 'question',
+      title: 'Bem-vindo ao Canivete Suíço',
+      message: 'Trazer suas notas, modelos e configurações da versão anterior?',
+      detail: `Encontrei uma cópia de segurança de ${new Date(meta.createdAt).toLocaleString('pt-BR')}.`,
+      buttons: ['Trazer meus dados', 'Começar do zero'],
+      cancelId: 1,
+      noLink: true
+    });
+    if (r.response === 0) restoreBackup(last);
+    return;
+  }
+  if (!edition.migrateToStore() || (!app.isPackaged && !process.env.CANIVETE_TEST)) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (s.storeNagDay === today) return; // no máximo uma vez por dia
+  store.update({ storeNagDay: today });
+  let saved = null;
+  try {
+    saved = backup.create();
+  } catch (e) {
+    console.error('Cópia para a Store', e);
+  }
+  const r = await dialog.showMessageBox({
+    type: 'info',
+    title: 'O Canivete Suíço agora está na Microsoft Store',
+    message: 'O Canivete agora é instalado e atualizado pela Microsoft Store.',
+    detail:
+      'As próximas novidades só chegam por lá. ' +
+      (saved ? `Seus dados já estão guardados numa cópia de segurança (${saved.file}); a versão da Store traz tudo na primeira vez que abrir. ` : '') +
+      'Depois de instalar pela Store, desinstale esta versão em Configurações → Aplicativos.',
+    buttons: ['Abrir a Microsoft Store', 'Depois'],
+    cancelId: 1,
+    noLink: true
+  });
+  if (r.response === 0) shell.openExternal(edition.storeWebUrl());
 }
 
 function setBadge(v) {
@@ -532,6 +651,9 @@ function installDictionary() {
   }
 }
 
+// Ganchos para os testes automáticos (só com CANIVETE_TEST)
+if (process.env.CANIVETE_TEST) global.__canivete = { buildMenu: () => buildMenu(), editionStartup: () => editionStartup() };
+
 /* ---------------- Ciclo de vida ---------------- */
 
 // Autoteste do app empacotado (rodado no GitHub antes de publicar): "Canivete Suíço.exe --selftest"
@@ -616,6 +738,7 @@ if (process.argv.includes('--selftest')) {
   postit.init();
   translator.init();
   updater.init({ setBadge });
+  editionStartup().catch((e) => console.error('Edição', e));
   updater.showWhatsNewIfUpdated();
 
   // Monitor conectado/desconectado ou escala alterada → relê o EDID e reajusta a régua.

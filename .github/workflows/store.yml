@@ -1,0 +1,41 @@
+name: Pacote da Microsoft Store
+
+# Monta o pacote MSIX/APPX para enviar ao Partner Center, instala numa máquina Windows de teste
+# e roda o autoteste dentro dele. O arquivo fica em "Artifacts" desta execução.
+on:
+  push:
+    branches:
+      - main
+      - loja
+    paths:
+      - 'package.json'
+  workflow_dispatch:
+
+jobs:
+  appx:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Dados do leitor de texto
+        run: node scripts/prepare-ocr.js
+      - name: Ajudantes do Windows
+        shell: powershell
+        run: ./scripts/build-native.ps1
+      - name: Montar o pacote da Store
+        run: npx electron-builder --win appx --x64 --publish never
+      - name: Instalar e testar o pacote
+        shell: powershell
+        run: ./scripts/check-store-package.ps1
+      - name: Guardar o pacote para enviar à Store
+        uses: actions/upload-artifact@v4
+        with:
+          name: canivete-microsoft-store
+          path: dist/*.appx
+          retention-days: 30

@@ -19,7 +19,7 @@
     "release:minor": "node scripts/release.js minor",
     "release:major": "node scripts/release.js major",
     "predist": "node scripts/extract-release-notes.js && node scripts/prepare-ocr.js",
-    "smoke": "electron scripts/smoke.js && electron scripts/smoke-sentinel.js && electron scripts/smoke-sentinel-page.js && electron scripts/smoke-translator.js && electron scripts/smoke-calculator.js && electron scripts/smoke-shelf.js && electron scripts/smoke-steps.js && electron scripts/smoke-docfill.js"
+    "smoke": "electron scripts/smoke.js && electron scripts/smoke-sentinel.js && electron scripts/smoke-sentinel-page.js && electron scripts/smoke-translator.js && electron scripts/smoke-calculator.js && electron scripts/smoke-shelf.js && electron scripts/smoke-steps.js && electron scripts/smoke-docfill.js && electron scripts/smoke-edition.js"
   },
   "dependencies": {
     "docxtemplater": "^3.71.3",
@@ -103,6 +103,24 @@
         "releaseType": "release"
       }
     ],
-    "asar": false
+    "asar": false,
+    "appx": {
+      "identityName": "Onigui-Dev.CaniveteSuo",
+      "publisher": "CN=03016BE0-973E-4C28-A70E-3D47FEC8FF8C",
+      "publisherDisplayName": "Onigui-Dev",
+      "displayName": "Canivete Suíço",
+      "applicationId": "CaniveteSuico",
+      "backgroundColor": "#1d1f24",
+      "languages": [
+        "pt-BR"
+      ],
+      "addAutoLaunchExtension": true,
+      "showNameOnTiles": true,
+      "artifactName": "Canivete-Suico-Store-${version}.${ext}"
+    }
+  },
+  "canivete": {
+    "storeProductId": "",
+    "migrateToStore": false
   }
 }

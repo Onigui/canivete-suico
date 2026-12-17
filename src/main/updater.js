@@ -111,6 +111,7 @@ function showError(e) {
 function init({ setBadge } = {}) {
   if (setBadge) onBadge = setBadge;
   if (!app.isPackaged) return; // em desenvolvimento (npm start) não atualiza
+  if (require('./edition').isStore()) return; // na Microsoft Store quem atualiza é a loja
   ({ autoUpdater } = require('electron-updater'));
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -149,6 +150,10 @@ function init({ setBadge } = {}) {
 }
 
 function check(manual = true) {
+  if (require('./edition').isStore()) {
+    if (manual) require('./edition').openStorePage();
+    return;
+  }
   if (!app.isPackaged) {
     if (manual) {
       dialog.showMessageBox({
