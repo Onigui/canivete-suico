@@ -2,6 +2,11 @@
 
 Cada versão publicada precisa de uma seção aqui. O texto aparece no aviso de atualização e na página de Releases.
 
+## [0.8.5] - 2026-12-17
+
+- **Cópia de segurança** no menu do ícone (clique direito): guarda tudo do Canivete (notas, calculadora, prateleira, guias, modelos e fichas do Preenchedor, configurações) num arquivo na pasta Documentos, e restaura quando precisar (por exemplo, num computador novo).
+- Preparação para a **Microsoft Store**: o Canivete já tem a versão da loja pronta (atualizada pela própria Store).
+
 ## [0.8.4] - 2026-12-17
 
 - Preenchedor de documentos: **pegar da tela**. O botão ao lado de cada campo deixa marcar na tela (PDF, sistema, site, foto de documento) onde está o dado; o texto é lido e vai para o campo. Se houver mais de um (dois CPFs, por exemplo), ele pergunta qual.

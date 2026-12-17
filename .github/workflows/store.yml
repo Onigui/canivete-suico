@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - main
-      - loja
     paths:
       - 'package.json'
   workflow_dispatch:
