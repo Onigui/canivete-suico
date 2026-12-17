@@ -32,6 +32,23 @@ jobs:
       - name: Instalar e testar o pacote
         shell: powershell
         run: ./scripts/check-store-package.ps1
+      - name: Gerar .appxupload (formato de envio da Partner Center)
+        shell: pwsh
+        run: |
+          $appx = Get-ChildItem dist/*.appx | Select-Object -First 1
+          $up = [IO.Path]::ChangeExtension($appx.FullName, '.appxupload')
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::Open($up, 'Create')
+          [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $appx.FullName, $appx.Name, 'NoCompression') | Out-Null
+          $zip.Dispose()
+          Get-Item $up | Format-List Name, Length
+      - name: Guardar o .appxupload
+        uses: actions/upload-artifact@v4
+        with:
+          name: canivete-store-envio
+          path: dist/*.appxupload
+          compression-level: 0
+          retention-days: 30
       - name: Guardar o pacote para enviar à Store
         uses: actions/upload-artifact@v4
         with:
