@@ -12,7 +12,7 @@ Idioma da listagem: **Português (Brasil)**. Copie cada bloco para o campo de me
 | Subcategoria | (nenhuma) |
 | URL da política de privacidade | `https://onigui.github.io/canivete/privacidade/` |
 | Site | `https://onigui.github.io/canivete/` |
-| Contato de suporte | (o e-mail que você escolher) |
+| Contato de suporte | `oniguidev@gmail.com` |
 | Requisitos do sistema | Windows 10 versão 1809 ou mais recente, x64; teclado e mouse |
 | Preço | Grátis |
 
